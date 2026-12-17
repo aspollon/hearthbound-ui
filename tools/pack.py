@@ -15,7 +15,8 @@ for i,f in enumerate(sorted(os.listdir('orig'))):
 import glue
 names={n.lower():i for i,(p,n) in enumerate(files)}
 import ingame, stage5
-for n,im in list(ingame.build().items())+list(stage5.build().items())+list(glue.build().items()):
+sys.path.insert(0,'/home/claude/kit2/tools'); import controls   # kit part 2: close, check box, scroll, slider, drop-down
+for n,im in list(ingame.build().items())+list(stage5.build().items())+list(glue.build().items())+list(controls.build().items()):
     p='blp/'+n.replace('\\','__'); blp.write(im,p)
     if n.lower() in names: files[names[n.lower()]]=(p,n)
     else: files.append((p,n))

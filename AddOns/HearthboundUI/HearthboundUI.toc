@@ -14,6 +14,7 @@ Party.lua
 Tooltip.lua
 Bags.lua
 Windows.lua
+Nameplates.lua
 Minimap.lua
 Chat.lua
 Frames.lua

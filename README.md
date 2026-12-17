@@ -42,6 +42,7 @@ Then delete the game's `Cache` folder and start the game.
 ## In the repository
 
 - `glue/`: the Lua of the login and character screens (also inside `patch-HB.MPQ`).
+- `kit/part2/`: close button, check box, scroll bar, slider, drop-down, nameplate rail, window tabs, stepper.
 - `kit/part1/`: the cut-out pieces of the second kit sheet set (menu symbols, minimap buttons, bag, loot, quest,
   merchant and dialog windows, tooltip, cast bar, experience bar, party and target-of-target frames, aura frames).
 - `tools/`: the Python scripts that build the textures and both archives from the Hearthbound UI kit and the

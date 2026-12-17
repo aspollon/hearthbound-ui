@@ -53,3 +53,12 @@ ring = np.asarray(load('button_round_empty')).astype(np.float32)
 hh, ww = ring.shape[:2]; yy, xx = np.mgrid[:hh, :ww]; rr = np.hypot(xx - ww / 2, yy - hh / 2)
 ring[..., 3] *= np.clip((rr - 82) / 4, 0, 1)
 put(Image.fromarray(ring.astype(np.uint8), 'RGBA'), 'RoundRing', (64, 64))
+# the nameplate rail with its wood bands halved, so the groove is a larger share of its height (a nameplate's bar
+# is only a few pixels high); picture 1259 x 98, groove y 42-58, x 24-1235
+r = load('nameplate_rail')
+top = r.crop((0, 0, r.width, 42)).resize((r.width, 21), Image.LANCZOS)
+mid = r.crop((0, 42, r.width, 58))
+bot = r.crop((0, 58, r.width, r.height)).resize((r.width, 20), Image.LANCZOS)
+rail = Image.new('RGBA', (r.width, 57)); rail.alpha_composite(top, (0, 0)); rail.alpha_composite(mid, (0, 21)); rail.alpha_composite(bot, (0, 37))
+put(rail, 'NameplateRail', (512, 32))
+open('/home/claude/kit2/uv2.txt', 'w').write('\n'.join('  %s = { %s },' % (k, ', '.join('%.6g' % v for v in t)) for k, t in sorted(uv.items())))
