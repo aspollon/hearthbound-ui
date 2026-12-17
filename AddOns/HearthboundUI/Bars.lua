@@ -31,12 +31,35 @@ local function Tile(btn, file)
   end
 end
 
+-- buttons other add-ons (CoA among them) put in the menu row: their own picture on a plain wooden tile
+local function Extra(btn)
+  if btn.hbTile then return end
+  btn.hbTile = true
+  local w = btn:GetWidth() + 2
+  local base = btn:CreateTexture(nil, "BACKGROUND")
+  base:SetTexture(HB.MEDIA .. "Slot"); base:SetPoint("BOTTOM", btn, "BOTTOM", 0, 1); base:SetSize(w, w)
+  for _, t in ipairs({ btn:GetNormalTexture(), btn:GetPushedTexture(), btn:GetDisabledTexture() }) do
+    if t then t:ClearAllPoints(); t:SetPoint("CENTER", base, "CENTER"); t:SetSize(w * 0.72, w * 0.72) end
+  end
+end
+
 local function Micro()
   for name, key in pairs(MICRO) do
     local b = _G[name]
     if b then pcall(Tile, b, "Micro_" .. key) end
   end
   HB.Kill(MicroButtonPortrait)
+  for _, parent in ipairs({ MainMenuBarArtFrame, MainMenuBar }) do
+    for _, c in ipairs({ parent:GetChildren() }) do
+      local n = c:GetName()
+      if n and n:find("MicroButton$") and not MICRO[n] and c.GetNormalTexture then pcall(Extra, c) end
+    end
+  end
+  -- a menu button the game cannot use yet (low level, no battleground) is greyed, not see-through
+  for name in pairs(MICRO) do
+    local b = _G[name]
+    if b and not b.hbAlpha then b.hbAlpha = true; hooksecurefunc(b, "Disable", function(self) self:SetAlpha(1) end) end
+  end
 end
 
 -- the backpack becomes the kit's leather backpack, the four bag slots sit in square wooden sockets
@@ -62,6 +85,31 @@ local function BagBar()
       ring:SetTexture(HB.MEDIA .. "BagSlot")
       ring:SetPoint("CENTER"); ring:SetSize(s:GetWidth() * 1.15, s:GetHeight() * 1.15)
     end
+  end
+  -- an empty bag slot shows the bare socket, not the game's black bag silhouette
+  local function Empty()
+    for i = 0, 3 do
+      local s, icon = _G["CharacterBag" .. i .. "Slot"], _G["CharacterBag" .. i .. "SlotIconTexture"]
+      if s and icon then icon:SetAlpha(GetInventoryItemTexture("player", s:GetID()) and 1 or 0) end
+    end
+  end
+  Empty()
+  local watch = CreateFrame("Frame")
+  watch:RegisterEvent("BAG_UPDATE"); watch:RegisterEvent("UNIT_INVENTORY_CHANGED"); watch:RegisterEvent("PLAYER_ENTERING_WORLD")
+  watch:SetScript("OnEvent", Empty)
+  -- the key ring: a small socket with a key instead of the stock leather tab
+  local kr = KeyRingButton
+  if kr then
+    HB.KillRegions(kr)
+    local side = (CharacterBag0Slot and CharacterBag0Slot:GetHeight() or 30) * 0.62
+    kr:SetSize(side, side)
+    local key = kr:CreateTexture(nil, "ARTWORK")
+    key:SetTexture("Interface\\Icons\\INV_Misc_Key_03"); key:SetTexCoord(0.08, 0.92, 0.08, 0.92)
+    key:SetPoint("CENTER"); key:SetSize(side * 0.8, side * 0.8)
+    local ring = kr:CreateTexture(nil, "OVERLAY")
+    ring:SetTexture(HB.MEDIA .. "BagSlot"); ring:SetPoint("CENTER"); ring:SetSize(side * 1.15, side * 1.15)
+    kr:SetHighlightTexture(HB.MEDIA .. "SlotHighlight")
+    kr:GetHighlightTexture():SetBlendMode("ADD"); kr:GetHighlightTexture():SetAlpha(0.35)
   end
 end
 

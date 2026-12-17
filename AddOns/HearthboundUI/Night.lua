@@ -76,7 +76,8 @@ HB.Module("Night", function()
   local b = CreateFrame("Button", "HearthboundNightButton", Minimap)
   b:SetSize(26, 26)
   b:SetFrameLevel(Minimap:GetFrameLevel() + 8)
-  b:SetPoint("CENTER", Minimap, "CENTER", -72, -52)
+  -- beside the zone plate: the ring itself is crowded with the game's and other add-ons' buttons
+  if HB.zonePlate then b:SetPoint("RIGHT", HB.zonePlate, "LEFT", -2, 0) else b:SetPoint("TOPRIGHT", Minimap, "BOTTOMLEFT", 0, 0) end
   b.icon = b:CreateTexture(nil, "ARTWORK")
   b.icon:SetPoint("CENTER"); b.icon:SetSize(18, 18)
   b:SetHighlightTexture(HB.MEDIA .. "Round_glow")

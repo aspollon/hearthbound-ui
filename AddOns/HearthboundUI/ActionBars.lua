@@ -24,4 +24,9 @@ HB.Module("ActionBars", function()
   board:SetHeight(h * 1.75)
   local t = HB.Tex(board, "ActionBoardWide", "BACKGROUND", "ActionBoardWide")
   t:SetAllPoints(board)
+  -- empty slots keep their socket, as on the mock-ups: the game hides an empty main-bar button unless its grid shows
+  for i = 1, 12 do
+    local b = _G["ActionButton" .. i]
+    if b and ActionButton_ShowGrid and not b.hbGrid then b.hbGrid = true; ActionButton_ShowGrid(b) end
+  end
 end)

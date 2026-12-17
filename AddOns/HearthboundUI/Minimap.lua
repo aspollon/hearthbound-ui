@@ -28,6 +28,7 @@ HB.Module("Minimap", function()
     plate:SetFrameLevel(holder:GetFrameLevel() + 1)
     plate:SetSize(size * 1.25, 30)
     plate:SetPoint("TOP", Minimap, "BOTTOM", 0, -12 * k)
+    HB.zonePlate = plate
     local p = HB.Tex(plate, "NamePlate", "BACKGROUND", "NamePlate")
     p:SetAllPoints(plate)
     MinimapZoneTextButton:SetParent(plate)

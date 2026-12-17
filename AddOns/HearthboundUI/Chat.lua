@@ -77,7 +77,8 @@ HB.Module("Chat", function()
   -- the board's input strip hangs below the chat: the game's own placement keeps the chat that much higher
   local pos = UIPARENT_MANAGED_FRAME_POSITIONS
   for _, n in ipairs({ "ChatFrame1", "ChatFrame2" }) do
-    if pos and pos[n] and pos[n].baseY and not pos[n].hbRaised then pos[n].baseY = pos[n].baseY + 55; pos[n].hbRaised = true end
+    -- baseY is a flag there (true: measured from the bottom bars); the height itself is yOffset
+    if pos and pos[n] and not pos[n].hbRaised then pos[n].yOffset = (pos[n].yOffset or 0) + 55; pos[n].hbRaised = true end
   end
   if UIParent_ManageFramePositions then pcall(UIParent_ManageFramePositions) end
   local panel = CreateFrame("Frame", "HearthboundChatPanel", UIParent)

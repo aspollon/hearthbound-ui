@@ -24,6 +24,11 @@ end
 
 HB.Module("Auras", function()
   All()
+  -- the map's ring is wider than the stock border: the buffs start left of it
+  if BuffFrame and Minimap then
+    BuffFrame:ClearAllPoints()
+    BuffFrame:SetPoint("TOPRIGHT", Minimap, "TOPLEFT", -Minimap:GetWidth() * 0.165 - 14, 8)
+  end
   -- aura buttons are made when first needed
   if AuraButton_Update then hooksecurefunc("AuraButton_Update", function() pcall(All) end) end
   if BuffFrame_UpdateAllBuffAnchors then hooksecurefunc("BuffFrame_UpdateAllBuffAnchors", function() pcall(All) end) end
