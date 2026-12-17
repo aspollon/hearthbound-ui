@@ -65,16 +65,36 @@ end
 local CENTRED = { "MerchantFrame", "GossipFrame", "QuestFrame", "BankFrame", "AuctionFrame", "TaxiFrame", "MailFrame",
                   "ClassTrainerFrame", "TradeFrame", "ItemTextFrame", "TabardFrame", "PetStableFrame",
                   "GuildRegistrarFrame", "PetitionFrame", "GuildBankFrame", "BarberShopFrame" }
-local function Put(f)
-  if f and f:IsShown() then f:ClearAllPoints(); f:SetPoint("CENTER", UIParent, "CENTER", 0, 30) end
+-- every window the game manages as a panel (character, spellbook, quest log, social, ...) as well; bags are not
+-- panels and stay where they are. Several open panels stand side by side, centred together.
+local function Names()
+  local seen, out = {}, {}
+  for _, n in ipairs(CENTRED) do if not seen[n] then seen[n] = true; out[#out + 1] = n end end
+  for n in pairs(UIPanelWindows or {}) do if not seen[n] then seen[n] = true; out[#out + 1] = n end end
+  return out
 end
 local function Centre()
-  for _, name in ipairs(CENTRED) do Put(_G[name]) end
+  local open, width = {}, 0
+  for _, n in ipairs(Names()) do
+    local f = _G[n]
+    if f and f.IsShown and f:IsShown() and not f:IsProtected() then open[#open + 1] = f; width = width + f:GetWidth() end
+  end
+  table.sort(open, function(a, b) return (a.hbOpened or 0) < (b.hbOpened or 0) end)
+  local x = -width / 2
+  for _, f in ipairs(open) do
+    f:ClearAllPoints(); f:SetPoint("LEFT", UIParent, "CENTER", x, 30)
+    x = x + f:GetWidth()
+  end
 end
+local function Put(f) f.hbOpened = GetTime(); pcall(Centre) end
 local function HookAll()
-  for _, name in ipairs(CENTRED) do
+  for _, name in ipairs(Names()) do
     local f = _G[name]
-    if f and not f.hbCentred then f.hbCentred = true; f:HookScript("OnShow", Put) end
+    if f and f.HookScript and not f.hbCentred then
+      f.hbCentred = true
+      f:HookScript("OnShow", Put)
+      f:HookScript("OnHide", function() pcall(Centre) end)
+    end
   end
 end
 if FramePositionDelegate and FramePositionDelegate.UpdateUIPanelPositions then

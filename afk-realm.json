@@ -9,7 +9,8 @@
     "archives": [
       { "file": "Data/patch-HB.MPQ", "to": "Data/patch-HB.MPQ" },
       { "file": "Data/patch-HBU.MPQ", "to": "Data/patch-HBU.MPQ" },
-      { "file": "Data/patch-HBU.MPQ", "to": "Data/enUS/patch-enUS-Z.MPQ" }
+      { "file": "Data/patch-HBU.MPQ", "to": "Data/enUS/patch-enUS-Z.MPQ" },
+      { "file": "Data/patch-ZZZZZZZZZ-HBL.MPQ", "to": "Data/patch-ZZZZZZZZZ-HBL.MPQ" }
     ]
   }
 }

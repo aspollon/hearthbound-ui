@@ -102,8 +102,14 @@ HB.Module("MinimapButtons", function()
   -- the day-night clock moves its picture by the time of day; the calendar symbol stays still
   Round(GameTimeFrame, "Round_calendar", 30)
   -- the game writes the day of the month over it; the calendar symbol says it better
-  if GameTimeFrame and GameTimeFrame.GetFontString and GameTimeFrame:GetFontString() then
-    local fs = GameTimeFrame:GetFontString(); fs:SetAlpha(0); fs.SetAlpha = function() end
+  -- after a click the game puts its own picture and the day back: both stay as the kit has them
+  if GameTimeFrame then
+    local g = GameTimeFrame
+    for _, k in ipairs({ "SetNormalTexture", "SetPushedTexture", "SetDisabledTexture" }) do g[k] = function() end end
+    for _, r in ipairs({ g:GetRegions() }) do
+      if r:GetObjectType() == "FontString" then r:SetAlpha(0); r.SetAlpha = function() end; r:Hide(); r.Show = function() end end
+    end
+    g.SetText = function() end
   end
   if MiniMapMailFrame then
     HB.Kill(MiniMapMailBorder)
