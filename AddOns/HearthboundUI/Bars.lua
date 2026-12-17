@@ -147,7 +147,8 @@ local function XP()
   local function Place()
     bar:ClearAllPoints()
     if board then
-      bar:SetPoint("CENTER", board, "TOP", 0, -7)
+      -- in the gap between the board and the extra bottom bars, which move up by RAISE to make room
+      bar:SetPoint("CENTER", board, "TOP", 0, 8)
       bar:SetSize(math.max(300, board:GetWidth() * 0.72), 3)
     else
       bar:SetPoint("BOTTOM", MainMenuBar, "TOP", 0, 4); bar:SetSize(600, 3)
@@ -174,7 +175,31 @@ local function XP()
   if MainMenuBarExpText then HB.Font(MainMenuBarExpText, 10) end
 end
 
+-- the extra bottom bars and everything the game stacks above them (stance, pet, possess bars, chat) go up by this
+local RAISE = 18
+local function Lift()
+  for _, b in ipairs({ MultiBarBottomLeft, MultiBarBottomRight }) do
+    if b and not b.hbLifted then
+      local p, rel, rp, x, y = b:GetPoint(1)
+      if p and rel ~= MultiBarBottomLeft and rel ~= MultiBarBottomRight then
+        b:SetPoint(p, rel, rp, x or 0, (y or 0) + RAISE)
+      end
+      b.hbLifted = true
+    end
+  end
+  for _, t in pairs(UIPARENT_MANAGED_FRAME_POSITIONS or {}) do
+    if type(t) == "table" and not t.hbLifted then
+      t.hbLifted = true
+      for _, k in ipairs({ "bottomLeft", "bottomRight", "bottomEither" }) do
+        if type(t[k]) == "number" and t[k] ~= 0 then t[k] = t[k] + RAISE end
+      end
+    end
+  end
+  if UIParent_ManageFramePositions then pcall(UIParent_ManageFramePositions) end
+end
+
 HB.Module("Bars", function()
+  pcall(Lift)
   Micro()
   BagBar()
   XP()
