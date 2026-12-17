@@ -67,8 +67,10 @@ local CENTRED = { "MerchantFrame", "GossipFrame", "QuestFrame", "BankFrame", "Au
                   "GuildRegistrarFrame", "PetitionFrame", "GuildBankFrame", "BarberShopFrame" }
 -- every window the game manages as a panel (character, spellbook, quest log, social, ...) as well; bags are not
 -- panels and stay where they are. Several open panels stand side by side, centred together.
+local shown = {}   -- whatever else went through ShowUIPanel (CoA's own windows among them)
 local function Names()
   local seen, out = {}, {}
+  for n in pairs(shown) do if not seen[n] then seen[n] = true; out[#out + 1] = n end end
   for _, n in ipairs(CENTRED) do if not seen[n] then seen[n] = true; out[#out + 1] = n end end
   for n in pairs(UIPanelWindows or {}) do if not seen[n] then seen[n] = true; out[#out + 1] = n end end
   return out
@@ -86,14 +88,29 @@ local function Centre()
     x = x + f:GetWidth()
   end
 end
-local function Put(f) f.hbOpened = GetTime(); pcall(Centre) end
+-- the game shows a panel first and places it afterwards: centre at once and once more on the next frame
+local function Put(f) f.hbOpened = f.hbOpened or GetTime(); pcall(Centre); HB.After(0, function() pcall(Centre) end) end
+if ShowUIPanel then
+  hooksecurefunc("ShowUIPanel", function(f)
+    if f and f.GetName and f:GetName() and not f:GetName():find("^ContainerFrame") then
+      shown[f:GetName()] = true; f.hbOpened = GetTime(); Put(f)
+    end
+  end)
+end
+-- /hbframe names the window under the mouse, for windows that open some other way
+SLASH_HBFRAME1 = "/hbframe"
+SlashCmdList.HBFRAME = function()
+  local f = GetMouseFocus()
+  while f and f:GetParent() and f:GetParent() ~= UIParent do f = f:GetParent() end
+  DEFAULT_CHAT_FRAME:AddMessage("|cffd8a24aHearthbound:|r " .. tostring(f and f:GetName()))
+end
 local function HookAll()
   for _, name in ipairs(Names()) do
     local f = _G[name]
     if f and f.HookScript and not f.hbCentred then
       f.hbCentred = true
-      f:HookScript("OnShow", Put)
-      f:HookScript("OnHide", function() pcall(Centre) end)
+      f:HookScript("OnShow", function(self) self.hbOpened = GetTime(); Put(self) end)
+      f:HookScript("OnHide", function(self) self.hbOpened = nil; pcall(Centre) end)
     end
   end
 end
