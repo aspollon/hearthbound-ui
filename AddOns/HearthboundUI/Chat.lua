@@ -83,6 +83,7 @@ HB.Module("Chat", function()
   if UIParent_ManageFramePositions then pcall(UIParent_ManageFramePositions) end
   local panel = CreateFrame("Frame", "HearthboundChatPanel", UIParent)
   panel:SetFrameStrata("BACKGROUND")
+  panel:SetFrameLevel(0)
   -- one board under the scroll buttons, the text and the input strip; the tabs sit on its top edge
   panel:SetPoint("TOPLEFT", chat, "TOPLEFT", -32, 6)
   panel:SetPoint("BOTTOMRIGHT", chat, "BOTTOMRIGHT", 10, -58)
@@ -122,7 +123,15 @@ HB.Module("Chat", function()
   for _, fn in ipairs({ "FCF_OpenTemporaryWindow", "FCF_OpenNewWindow" }) do
     if _G[fn] then hooksecurefunc(fn, function() for i = 1, NUM_CHAT_WINDOWS or 10 do pcall(Clear, i) end; Tabs() end) end
   end
+  -- the chat windows share the board's strata: their text must stay above the board, not only after a tab click
+  local function Above()
+    for i = 1, NUM_CHAT_WINDOWS or 10 do
+      local f = _G["ChatFrame" .. i]
+      if f and f:GetFrameLevel() < 4 then f:SetFrameLevel(4) end
+    end
+  end
+  Above(); HB.After(1, Above); HB.After(5, Above)
   for _, fn in ipairs({ "FCF_Tab_OnClick", "FCF_DockUpdate", "FCF_SelectDockFrame" }) do
-    if _G[fn] then hooksecurefunc(fn, Tabs) end
+    if _G[fn] then hooksecurefunc(fn, function() Tabs(); Above() end) end
   end
 end)

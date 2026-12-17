@@ -66,7 +66,8 @@ local CENTRED = { "MerchantFrame", "GossipFrame", "QuestFrame", "BankFrame", "Au
                   "ClassTrainerFrame", "TradeFrame", "ItemTextFrame", "TabardFrame", "PetStableFrame",
                   "GuildRegistrarFrame", "PetitionFrame", "GuildBankFrame", "BarberShopFrame" }
 -- every window the game manages as a panel (character, spellbook, quest log, social, ...) as well; bags are not
--- panels and stay where they are. Several open panels stand side by side, centred together.
+-- panels and stay where they are. Each opens in the middle and can be dragged; a dragged window keeps its place
+-- until it closes, and the newest window is on top.
 local shown = {}   -- whatever else went through ShowUIPanel (CoA's own windows among them)
 local function Names()
   local seen, out = {}, {}
@@ -75,25 +76,39 @@ local function Names()
   for n in pairs(UIPanelWindows or {}) do if not seen[n] then seen[n] = true; out[#out + 1] = n end end
   return out
 end
-local function Centre()
-  local open, width = {}, 0
-  for _, n in ipairs(Names()) do
-    local f = _G[n]
-    if f and f.IsShown and f:IsShown() and not f:IsProtected() then open[#open + 1] = f; width = width + f:GetWidth() end
-  end
-  table.sort(open, function(a, b) return (a.hbOpened or 0) < (b.hbOpened or 0) end)
-  local x = -width / 2
-  for _, f in ipairs(open) do
-    f:ClearAllPoints(); f:SetPoint("LEFT", UIParent, "CENTER", x, 30)
-    x = x + f:GetWidth()
-  end
+local function Place(f)
+  if not (f and f.IsShown and f:IsShown()) then return end
+  -- protected panels (the spellbook) can only be moved out of combat
+  if f:IsProtected() and InCombatLockdown() then return end
+  f:ClearAllPoints()
+  local p = f.hbUserPos
+  if p then f:SetPoint(p[1], UIParent, p[2], p[3], p[4]) else f:SetPoint("CENTER", UIParent, "CENTER", 0, 30) end
 end
--- the game shows a panel first and places it afterwards: centre at once and once more on the next frame
-local function Put(f) f.hbOpened = f.hbOpened or GetTime(); pcall(Centre); HB.After(0, function() pcall(Centre) end) end
+local function Centre()
+  for _, n in ipairs(Names()) do pcall(Place, _G[n]) end
+end
+local function Setup(f)
+  if not f or f.hbCentred or not f.HookScript then return end
+  if f:IsProtected() and InCombatLockdown() then return end
+  f.hbCentred = true
+  f:SetMovable(true); f:SetClampedToScreen(true); f:SetToplevel(true)
+  f:EnableMouse(true); f:RegisterForDrag("LeftButton")
+  f:HookScript("OnDragStart", function(self) if not (self:IsProtected() and InCombatLockdown()) then self:StartMoving() end end)
+  f:HookScript("OnDragStop", function(self)
+    self:StopMovingOrSizing(); self:SetUserPlaced(false)
+    local p, _, rp, x, y = self:GetPoint(1)
+    self.hbUserPos = { p, rp, x, y }
+  end)
+  f:HookScript("OnShow", function(self)
+    self:Raise(); pcall(Place, self); HB.After(0, function() pcall(Place, self) end)
+  end)
+  f:HookScript("OnHide", function(self) self.hbUserPos = nil end)
+end
 if ShowUIPanel then
   hooksecurefunc("ShowUIPanel", function(f)
     if f and f.GetName and f:GetName() and not f:GetName():find("^ContainerFrame") then
-      shown[f:GetName()] = true; f.hbOpened = GetTime(); Put(f)
+      shown[f:GetName()] = true; pcall(Setup, f)
+      pcall(Place, f); HB.After(0, function() pcall(Place, f) end)
     end
   end)
 end
@@ -105,21 +120,14 @@ SlashCmdList.HBFRAME = function()
   DEFAULT_CHAT_FRAME:AddMessage("|cffd8a24aHearthbound:|r " .. tostring(f and f:GetName()))
 end
 local function HookAll()
-  for _, name in ipairs(Names()) do
-    local f = _G[name]
-    if f and f.HookScript and not f.hbCentred then
-      f.hbCentred = true
-      f:HookScript("OnShow", function(self) self.hbOpened = GetTime(); Put(self) end)
-      f:HookScript("OnHide", function(self) self.hbOpened = nil; pcall(Centre) end)
-    end
-  end
+  for _, name in ipairs(Names()) do pcall(Setup, _G[name]) end
 end
 if FramePositionDelegate and FramePositionDelegate.UpdateUIPanelPositions then
   hooksecurefunc(FramePositionDelegate, "UpdateUIPanelPositions", function() pcall(Centre) end)
 end
 if UpdateUIPanelPositions then hooksecurefunc("UpdateUIPanelPositions", function() pcall(Centre) end) end
 local centreEv = CreateFrame("Frame")
-centreEv:RegisterEvent("PLAYER_LOGIN"); centreEv:RegisterEvent("ADDON_LOADED")
+centreEv:RegisterEvent("PLAYER_LOGIN"); centreEv:RegisterEvent("ADDON_LOADED"); centreEv:RegisterEvent("PLAYER_REGEN_ENABLED")
 centreEv:SetScript("OnEvent", function() pcall(HookAll) end)
 
 local function Popups()
