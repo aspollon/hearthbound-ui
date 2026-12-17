@@ -18,6 +18,48 @@ local function Skin(frame, file, box, patterns)
   return art
 end
 
+-- CoA's own windows (gossip, bank, auction house) draw their stone and iron in child frames: those go, buttons,
+-- slots, lists and scroll bars stay. The kit's wooden board with brass corners goes behind.
+local KEEP = { Button = true, CheckButton = true, EditBox = true, ScrollFrame = true, Slider = true, StatusBar = true,
+               Model = true, PlayerModel = true, DressUpModel = true }
+local function Strip(f, depth)
+  if not f or depth > 3 then return end
+  for _, r in ipairs({ f:GetRegions() }) do
+    if r:GetObjectType() == "Texture" then
+      local file = (r:GetTexture() or ""):lower()
+      -- the speaker's face in the round frame stays
+      if not file:find("portrait", 1, true) then HB.Kill(r) end
+    end
+  end
+  for _, c in ipairs({ f:GetChildren() }) do
+    if not KEEP[c:GetObjectType()] and not (c.hbArt or c.hbBoard) then Strip(c, depth + 1) end
+  end
+end
+
+local function Board(frame, out, ink)
+  if not frame or frame.hbBoard then return end
+  Strip(frame, 0)
+  local board = CreateFrame("Frame", nil, frame)
+  board:SetFrameLevel(math.max(0, frame:GetFrameLevel() - 1))
+  board:SetPoint("TOPLEFT", frame, "TOPLEFT", -out, out)
+  board:SetPoint("BOTTOMRIGHT", frame, "BOTTOMRIGHT", out, -out)
+  HB.Nine9(board, "ChatPanelTop", 26, 0.0486, 0.145, "BACKGROUND")
+  frame.hbBoard = board
+end
+
+-- the gossip window: the quest board's pinned parchment, the same as the quest window
+local function Gossip()
+  local g = GossipFrame
+  if not g or g.hbArt then return end
+  Strip(g, 0)
+  local art = CreateFrame("Frame", nil, g)
+  art:SetFrameLevel(math.max(0, g:GetFrameLevel() - 1))
+  art:SetPoint("TOPLEFT", g, "TOPLEFT", -18, 14)
+  art:SetPoint("BOTTOMRIGHT", g, "BOTTOMRIGHT", 14, -16)
+  HB.Art(art, "QuestWindow", "BACKGROUND"):SetAllPoints(art)
+  g.hbArt = art
+end
+
 local function Popups()
   for i = 1, STATICPOPUP_NUMDIALOGS or 4 do
     local p = _G["StaticPopup" .. i]
@@ -51,7 +93,25 @@ HB.Module("Windows", function()
   Skin(MerchantFrame, "MerchantWindow", { 0, -50, -46, 25 })
   if MerchantItem1 then
     local p, rel, rp, x, y = MerchantItem1:GetPoint(1)
-    if p then MerchantItem1:SetPoint(p, rel, rp, (x or 0) + 69, y) end
+    if p then MerchantItem1:SetPoint(p, rel, rp, (x or 0) + 56, y) end
   end
+  -- the dark name bars ran past the stall's right post: the names stand on the wood, the columns closer together
+  for i = 1, MERCHANT_ITEMS_PER_PAGE or 10 do
+    HB.Kill(_G["MerchantItem" .. i .. "NameFrame"])
+    HB.Kill(_G["MerchantItem" .. i .. "SlotTexture"])
+    if i % 2 == 0 and _G["MerchantItem" .. i] then
+      local it = _G["MerchantItem" .. i]
+      local p, rel, rp, _, y = it:GetPoint(1)
+      if p and rel == _G["MerchantItem" .. (i - 1)] then it:SetPoint(p, rel, rp, 0, y) end
+    end
+  end
+  Gossip()
+  Board(BankFrame, 10)
+  local ev = CreateFrame("Frame")
+  ev:RegisterEvent("ADDON_LOADED")
+  ev:SetScript("OnEvent", function(_, _, name)
+    if name == "Blizzard_AuctionUI" then pcall(Board, AuctionFrame, 10) end
+  end)
+  if AuctionFrame then pcall(Board, AuctionFrame, 10) end
   Popups()
 end)

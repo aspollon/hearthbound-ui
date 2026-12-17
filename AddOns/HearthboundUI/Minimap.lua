@@ -38,6 +38,19 @@ HB.Module("Minimap", function()
     MinimapZoneText:ClearAllPoints()
     MinimapZoneText:SetPoint("CENTER", MinimapZoneTextButton, "CENTER")
     HB.Font(MinimapZoneText, 12)
+    -- the quest tracker hangs below the plate, not across it
+    local function Watch()
+      if not WatchFrame then return end
+      local pts = {}
+      for i = 1, WatchFrame:GetNumPoints() do pts[i] = { WatchFrame:GetPoint(i) } end
+      WatchFrame:ClearAllPoints()
+      WatchFrame:SetPoint("TOPRIGHT", plate, "BOTTOMRIGHT", 0, -10)
+      for _, p in ipairs(pts) do
+        if p[1] and p[1]:find("BOTTOM") then WatchFrame:SetPoint(p[1], p[2], p[3], p[4], p[5]) end
+      end
+    end
+    if UIParent_ManageFramePositions then hooksecurefunc("UIParent_ManageFramePositions", function() pcall(Watch) end) end
+    pcall(Watch)
   end
 end)
 
