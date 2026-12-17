@@ -60,6 +60,16 @@ local function Gossip()
   g.hbArt = art
 end
 
+-- dialogs open in the middle of the screen instead of the stock left-hand slot
+local CENTRED = { MerchantFrame = true, GossipFrame = true, QuestFrame = true, BankFrame = true, AuctionFrame = true }
+local function Centre()
+  for name in pairs(CENTRED) do
+    local f = _G[name]
+    if f and f:IsShown() then f:ClearAllPoints(); f:SetPoint("CENTER", UIParent, "CENTER", 0, 30) end
+  end
+end
+if UpdateUIPanelPositions then hooksecurefunc("UpdateUIPanelPositions", function() pcall(Centre) end) end
+
 local function Popups()
   for i = 1, STATICPOPUP_NUMDIALOGS or 4 do
     local p = _G["StaticPopup" .. i]
@@ -104,6 +114,25 @@ HB.Module("Windows", function()
       local p, rel, rp, _, y = it:GetPoint(1)
       if p and rel == _G["MerchantItem" .. (i - 1)] then it:SetPoint(p, rel, rp, 0, y) end
     end
+  end
+  local art = MerchantFrame and MerchantFrame.hbArt
+  if art then
+    -- the stall's own furniture: the name on the awning, the tabs under the counter, no grey slot bars
+    local function Fit()
+      local h = art:GetHeight()
+      if MerchantNameText then
+        MerchantNameText:ClearAllPoints(); MerchantNameText:SetPoint("CENTER", art, "TOP", 0, -h * 0.135)
+        HB.Font(MerchantNameText, 16)
+      end
+      if MerchantFrameTab1 then
+        MerchantFrameTab1:ClearAllPoints(); MerchantFrameTab1:SetPoint("TOPRIGHT", art, "BOTTOM", 0, 12)
+      end
+    end
+    Fit(); HB.After(1, Fit)
+    for i = 1, BUYBACK_ITEMS_PER_PAGE or 12 do
+      HB.Kill(_G["MerchantItem" .. i .. "NameFrame"]); HB.Kill(_G["MerchantItem" .. i .. "SlotTexture"])
+    end
+    HB.Kill(MerchantBuyBackItemNameFrame); HB.Kill(MerchantBuyBackItemSlotTexture)
   end
   Gossip()
   Board(BankFrame, 10)

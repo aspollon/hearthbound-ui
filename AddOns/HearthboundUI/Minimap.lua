@@ -44,7 +44,13 @@ HB.Module("Minimap", function()
       local pts = {}
       for i = 1, WatchFrame:GetNumPoints() do pts[i] = { WatchFrame:GetPoint(i) } end
       WatchFrame:ClearAllPoints()
-      WatchFrame:SetPoint("TOPRIGHT", plate, "BOTTOMRIGHT", 0, -10)
+      -- left of the right-hand action bars when they are on
+      local x, edge = 0, nil
+      for _, b in ipairs({ MultiBarLeft, MultiBarRight }) do
+        if b and b:IsShown() and b:GetLeft() then edge = math.min(edge or b:GetLeft(), b:GetLeft()) end
+      end
+      if edge and plate:GetRight() and edge - 8 < plate:GetRight() then x = edge - 8 - plate:GetRight() end
+      WatchFrame:SetPoint("TOPRIGHT", plate, "BOTTOMRIGHT", x, -10)
       for _, p in ipairs(pts) do
         if p[1] and p[1]:find("BOTTOM") then WatchFrame:SetPoint(p[1], p[2], p[3], p[4], p[5]) end
       end
