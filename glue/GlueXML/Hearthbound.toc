@@ -1,0 +1,4 @@
+## Hearthbound: own login background and logo, loaded by CoA64 after GlueXML.toc
+Hearthbound.lua
+HearthboundSelect.lua
+HearthboundCreate.lua

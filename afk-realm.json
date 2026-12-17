@@ -1,0 +1,15 @@
+{
+  "about": "Read by AFK Realm (https://github.com/aspollon/AFK-Realm). Hearthbound UI is a client add-on, not a server module: AFK Realm lists it under Add-ons and ships it to players only as an opt-in part of the AFK Client launcher.",
+  "kind": "client-addon",
+  "name": "Hearthbound UI",
+  "optional": true,
+  "description": "A cozy interface in wood and brass, from the login screen to the game. Completely optional: no module needs it and the server stays as it is. Players switch it on themselves in the AFK Client launcher; without it, everyone keeps the normal CoA interface.",
+  "client": {
+    "addons": [ "AddOns/HearthboundUI" ],
+    "archives": [
+      { "file": "Data/patch-HB.MPQ", "to": "Data/patch-HB.MPQ" },
+      { "file": "Data/patch-HBU.MPQ", "to": "Data/patch-HBU.MPQ" },
+      { "file": "Data/patch-HBU.MPQ", "to": "Data/enUS/patch-enUS-Z.MPQ" }
+    ]
+  }
+}
