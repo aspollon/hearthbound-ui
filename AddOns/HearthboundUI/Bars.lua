@@ -148,7 +148,7 @@ local function XP()
     bar:ClearAllPoints()
     if board then
       -- in the gap between the board and the extra bottom bars, which move up by RAISE to make room
-      bar:SetPoint("CENTER", board, "TOP", 0, 8)
+      bar:SetPoint("CENTER", board, "TOP", 0, 4)
       bar:SetSize(math.max(300, board:GetWidth() * 0.72), 3)
     else
       bar:SetPoint("BOTTOM", MainMenuBar, "TOP", 0, 4); bar:SetSize(600, 3)
@@ -177,16 +177,21 @@ end
 
 -- the extra bottom bars and everything the game stacks above them (stance, pet, possess bars, chat) go up by this
 local RAISE = 18
-local function Lift()
-  for _, b in ipairs({ MultiBarBottomLeft, MultiBarBottomRight }) do
-    if b and not b.hbLifted then
-      local p, rel, rp, x, y = b:GetPoint(1)
-      if p and rel ~= MultiBarBottomLeft and rel ~= MultiBarBottomRight then
-        b:SetPoint(p, rel, rp, x or 0, (y or 0) + RAISE)
-      end
-      b.hbLifted = true
-    end
+local function Bars()
+  local board, b1 = HearthboundActionBoard, ActionButton1
+  if InCombatLockdown() or not board or not b1 or not MultiBarBottomLeft then return end
+  -- explicit anchors: the bars' own XML anchors sit on the old stone bar's height
+  local y = (board:GetTop() or 0) - (b1:GetTop() or 0) + RAISE - 1
+  MultiBarBottomLeft:ClearAllPoints()
+  MultiBarBottomLeft:SetPoint("BOTTOMLEFT", b1, "TOPLEFT", 0, y)
+  if MultiBarBottomRight then
+    MultiBarBottomRight:ClearAllPoints()
+    MultiBarBottomRight:SetPoint("BOTTOMLEFT", MultiBarBottomLeft, "BOTTOMRIGHT", 6, 0)
   end
+end
+
+local function Lift()
+  pcall(Bars)
   for _, t in pairs(UIPARENT_MANAGED_FRAME_POSITIONS or {}) do
     if type(t) == "table" and not t.hbLifted then
       t.hbLifted = true
@@ -196,6 +201,13 @@ local function Lift()
     end
   end
   if UIParent_ManageFramePositions then pcall(UIParent_ManageFramePositions) end
+  -- the game and CoA re-anchor the bars now and then (vehicles, bar options): put them back afterwards
+  if UIParent_ManageFramePositions then hooksecurefunc("UIParent_ManageFramePositions", function() pcall(Bars) end) end
+  if MultiActionBar_Update then hooksecurefunc("MultiActionBar_Update", function() pcall(Bars) end) end
+  local ev = CreateFrame("Frame")
+  ev:RegisterEvent("PLAYER_REGEN_ENABLED"); ev:RegisterEvent("PLAYER_ENTERING_WORLD")
+  ev:SetScript("OnEvent", function() HB.After(0.5, function() pcall(Bars) end) end)
+  HB.After(2, function() pcall(Bars) end)
 end
 
 HB.Module("Bars", function()
