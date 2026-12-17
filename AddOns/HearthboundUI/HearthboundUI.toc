@@ -19,4 +19,5 @@ Nameplates.lua
 Minimap.lua
 Chat.lua
 Frames.lua
+Calendar.lua
 Night.lua

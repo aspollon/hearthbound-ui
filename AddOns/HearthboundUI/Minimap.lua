@@ -81,7 +81,11 @@ HB.Module("MinimapButtons", function()
   Round(MinimapZoomIn, "Round_zoom_in", 24)
   Round(MinimapZoomOut, "Round_zoom_out", 24)
   -- the day-night clock moves its picture by the time of day; the calendar symbol stays still
-  Round(GameTimeFrame, "Round_calendar", 28)
+  Round(GameTimeFrame, "Round_calendar", 30)
+  -- the game writes the day of the month over it; the calendar symbol says it better
+  if GameTimeFrame and GameTimeFrame.GetFontString and GameTimeFrame:GetFontString() then
+    local fs = GameTimeFrame:GetFontString(); fs:SetAlpha(0); fs.SetAlpha = function() end
+  end
   if MiniMapMailFrame then
     HB.Kill(MiniMapMailBorder)
     if MiniMapMailIcon then

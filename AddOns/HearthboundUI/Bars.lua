@@ -111,12 +111,24 @@ local function BagBar()
     HB.KillRegions(kr)
     local side = (HelpMicroButton and HelpMicroButton:GetWidth() + 2) or 30
     kr:SetSize(side, side)
-    kr:ClearAllPoints(); kr:SetPoint("RIGHT", CharacterBag3Slot or kr:GetParent(), "LEFT", -6, 0)
+    -- right after the last menu tile (CoA's and Hearth & Home's included), on the same baseline
+    local function Place()
+      local last, right = HelpMicroButton, 0
+      for _, parent in ipairs({ MainMenuBarArtFrame, MainMenuBar }) do
+        for _, c in ipairs({ parent:GetChildren() }) do
+          local n = c:GetName()
+          if n and n:find("MicroButton$") and c:IsShown() and (c:GetRight() or 0) > right then last, right = c, c:GetRight() end
+        end
+      end
+      if last then kr:ClearAllPoints(); kr:SetPoint("BOTTOMLEFT", last, "BOTTOMRIGHT", 2, 1) end
+    end
+    Place(); HB.After(2, Place)
     local base = kr:CreateTexture(nil, "BACKGROUND")
     base:SetTexture(HB.MEDIA .. "Slot"); base:SetAllPoints(kr)
+    -- the game's key-ring picture, cut free of its black ground
     local key = kr:CreateTexture(nil, "ARTWORK")
-    key:SetTexture("Interface\\Icons\\INV_Misc_Key_14"); key:SetTexCoord(0.08, 0.92, 0.08, 0.92)
-    key:SetPoint("CENTER"); key:SetSize(side * 0.74, side * 0.74)
+    key:SetTexture(HB.MEDIA .. "KeyRing")
+    key:SetPoint("CENTER"); key:SetSize(side * 0.78, side * 0.78)
     kr:SetHighlightTexture(HB.MEDIA .. "SlotHighlight")
     kr:GetHighlightTexture():SetAllPoints(kr); kr:GetHighlightTexture():SetBlendMode("ADD"); kr:GetHighlightTexture():SetAlpha(0.35)
     for _, k in ipairs({ "SetNormalTexture", "SetPushedTexture", "SetHighlightTexture" }) do kr[k] = function() end end
