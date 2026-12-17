@@ -7,7 +7,6 @@
 Core.lua
 NightFiles.lua
 UnitFrames.lua
-Night.lua
 ActionBars.lua
 Bars.lua
 CastBar.lua

@@ -24,7 +24,22 @@ local function Pass()
   end
 end
 
+-- the character window's side tabs (stats, titles, equipment): the game lays a half-black cover over the tabs
+-- that are not selected, which on the wooden window reads as a faded icon; they get a plain dimmer icon instead
+local function SideTabs()
+  for i = 1, 5 do
+    local tab = _G["PaperDollSidebarTab" .. i]
+    if not tab then break end
+    local hider = tab.Hider or _G["PaperDollSidebarTab" .. i .. "Hider"]
+    if hider then hider:SetAlpha(0); hider.SetAlpha = function() end end
+    local icon = tab.Icon or _G["PaperDollSidebarTab" .. i .. "Icon"]
+    if icon then icon:SetAlpha(1) end
+  end
+end
+
 HB.Module("Frames", function()
+  pcall(SideTabs)
+  if PaperDollFrame then PaperDollFrame:HookScript("OnShow", function() pcall(SideTabs) end) end
   Pass()
   HB.After(2, Pass)
   local ev = CreateFrame("Frame")

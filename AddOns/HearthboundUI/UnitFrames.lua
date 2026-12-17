@@ -110,6 +110,12 @@ HB.Module("UnitFrames", function()
   ev:RegisterEvent("PLAYER_REGEN_ENABLED")
   ev:SetScript("OnEvent", function() HB.After(0.2, Gap) end)
   HB.After(1, Gap)
+  -- AFK Roleplay's RP button sits on the stock frame's corner, which is now under the target's name: it goes into
+  -- the gap between the two boards
+  if AFKRP_TargetButton and target.art then
+    AFKRP_TargetButton:ClearAllPoints()
+    AFKRP_TargetButton:SetPoint("RIGHT", target.art, "LEFT", -3, 6)
+  end
 end)
 
 -- /hbbars lists the status bars on the player frame, in case CoA draws its own in place of the stock ones

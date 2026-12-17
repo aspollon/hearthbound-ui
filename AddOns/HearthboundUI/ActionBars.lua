@@ -24,9 +24,13 @@ HB.Module("ActionBars", function()
   board:SetHeight(h * 1.75)
   local t = HB.Tex(board, "ActionBoardWide", "BACKGROUND", "ActionBoardWide")
   t:SetAllPoints(board)
-  -- empty slots keep their socket, as on the mock-ups: the game hides an empty main-bar button unless its grid shows
+  -- every slot keeps a socket on the board, empty or not: the game hides empty main-bar buttons
   for i = 1, 12 do
     local b = _G["ActionButton" .. i]
-    if b and ActionButton_ShowGrid and not b.hbGrid then b.hbGrid = true; ActionButton_ShowGrid(b) end
+    if b then
+      local s = board:CreateTexture(nil, "ARTWORK")
+      s:SetTexture(HB.MEDIA .. "Slot")
+      s:SetPoint("CENTER", b, "CENTER"); s:SetSize(b:GetWidth() * 1.12, b:GetHeight() * 1.12)
+    end
   end
 end)

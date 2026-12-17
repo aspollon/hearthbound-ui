@@ -107,6 +107,16 @@ HB.Module("Chat", function()
     end
   end
   panel:SetScript("OnSizeChanged", Fit)
+  -- the scroll and menu buttons leave the board's edge: one row on its top right, level with the tabs
+  local row = { ChatFrame1ButtonFrameBottomButton, ChatFrame1ButtonFrameDownButton, ChatFrame1ButtonFrameUpButton, ChatFrameMenuButton }
+  local prev
+  for _, b in ipairs(row) do
+    if b then
+      b:ClearAllPoints()
+      if prev then b:SetPoint("RIGHT", prev, "LEFT", -2, 0) else b:SetPoint("BOTTOMRIGHT", panel, "TOPRIGHT", -8, 1) end
+      prev = b
+    end
+  end
   Fit(); HB.After(1, Fit)
   -- windows opened later (whispers, new tabs) get the same treatment
   for _, fn in ipairs({ "FCF_OpenTemporaryWindow", "FCF_OpenNewWindow" }) do

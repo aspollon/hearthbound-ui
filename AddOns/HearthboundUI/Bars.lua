@@ -32,6 +32,8 @@ local function Tile(btn, file)
 end
 
 -- buttons other add-ons (CoA among them) put in the menu row: their own picture on a plain wooden tile
+-- their pictures are stock micro-button tabs (32x64, emblem in x 6-26, y 31-56): the emblem alone goes on the tile
+local EMBLEM = { 0.17, 0.83, 0.47, 0.89 }
 local function Extra(btn)
   if btn.hbTile then return end
   btn.hbTile = true
@@ -39,8 +41,14 @@ local function Extra(btn)
   local base = btn:CreateTexture(nil, "BACKGROUND")
   base:SetTexture(HB.MEDIA .. "Slot"); base:SetPoint("BOTTOM", btn, "BOTTOM", 0, 1); base:SetSize(w, w)
   for _, t in ipairs({ btn:GetNormalTexture(), btn:GetPushedTexture(), btn:GetDisabledTexture() }) do
-    if t then t:ClearAllPoints(); t:SetPoint("CENTER", base, "CENTER"); t:SetSize(w * 0.72, w * 0.72) end
+    if t then
+      t:ClearAllPoints(); t:SetPoint("CENTER", base, "CENTER"); t:SetSize(w * 0.8, w * 0.8)
+      t:SetTexCoord(EMBLEM[1], EMBLEM[2], EMBLEM[3], EMBLEM[4]); t.SetTexCoord = function() end
+    end
   end
+  btn:SetHighlightTexture(HB.MEDIA .. "SlotHighlight")
+  local h = btn:GetHighlightTexture()
+  h:ClearAllPoints(); h:SetAllPoints(base); h:SetTexCoord(0, 1, 0, 1); h:SetBlendMode("ADD"); h:SetAlpha(0.35)
 end
 
 local function Micro()
@@ -97,19 +105,21 @@ local function BagBar()
   local watch = CreateFrame("Frame")
   watch:RegisterEvent("BAG_UPDATE"); watch:RegisterEvent("UNIT_INVENTORY_CHANGED"); watch:RegisterEvent("PLAYER_ENTERING_WORLD")
   watch:SetScript("OnEvent", Empty)
-  -- the key ring: a small socket with a key instead of the stock leather tab
+  -- the key ring: a menu tile with a key, the size of its neighbours, instead of the stock leather tab
   local kr = KeyRingButton
   if kr then
     HB.KillRegions(kr)
-    local side = (CharacterBag0Slot and CharacterBag0Slot:GetHeight() or 30) * 0.62
+    local side = (HelpMicroButton and HelpMicroButton:GetWidth() + 2) or 30
     kr:SetSize(side, side)
+    kr:ClearAllPoints(); kr:SetPoint("RIGHT", CharacterBag3Slot or kr:GetParent(), "LEFT", -6, 0)
+    local base = kr:CreateTexture(nil, "BACKGROUND")
+    base:SetTexture(HB.MEDIA .. "Slot"); base:SetAllPoints(kr)
     local key = kr:CreateTexture(nil, "ARTWORK")
-    key:SetTexture("Interface\\Icons\\INV_Misc_Key_03"); key:SetTexCoord(0.08, 0.92, 0.08, 0.92)
-    key:SetPoint("CENTER"); key:SetSize(side * 0.8, side * 0.8)
-    local ring = kr:CreateTexture(nil, "OVERLAY")
-    ring:SetTexture(HB.MEDIA .. "BagSlot"); ring:SetPoint("CENTER"); ring:SetSize(side * 1.15, side * 1.15)
+    key:SetTexture("Interface\\Icons\\INV_Misc_Key_14"); key:SetTexCoord(0.08, 0.92, 0.08, 0.92)
+    key:SetPoint("CENTER"); key:SetSize(side * 0.74, side * 0.74)
     kr:SetHighlightTexture(HB.MEDIA .. "SlotHighlight")
-    kr:GetHighlightTexture():SetBlendMode("ADD"); kr:GetHighlightTexture():SetAlpha(0.35)
+    kr:GetHighlightTexture():SetAllPoints(kr); kr:GetHighlightTexture():SetBlendMode("ADD"); kr:GetHighlightTexture():SetAlpha(0.35)
+    for _, k in ipairs({ "SetNormalTexture", "SetPushedTexture", "SetHighlightTexture" }) do kr[k] = function() end end
   end
 end
 
