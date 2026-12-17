@@ -254,6 +254,25 @@ HB.Module("Windows", function()
           end
         end
       end
+      -- page controls in one centred row above the counter: [<] Prev   Page 1 of 2   Next [>]
+      if MerchantPageText then
+        MerchantPageText:ClearAllPoints()
+        MerchantPageText:SetPoint("BOTTOM", art, "BOTTOM", 0, h * 0.14 + 52)
+        local function Label(btn)
+          for _, r in ipairs({ btn:GetRegions() }) do
+            if r:GetObjectType() == "FontString" and (r:GetText() or "") ~= "" then return r:GetStringWidth() end
+          end
+          return 0
+        end
+        if MerchantPrevPageButton then
+          MerchantPrevPageButton:ClearAllPoints()
+          MerchantPrevPageButton:SetPoint("RIGHT", MerchantPageText, "LEFT", -(Label(MerchantPrevPageButton) + 14), 0)
+        end
+        if MerchantNextPageButton then
+          MerchantNextPageButton:ClearAllPoints()
+          MerchantNextPageButton:SetPoint("LEFT", MerchantPageText, "RIGHT", Label(MerchantNextPageButton) + 14, 0)
+        end
+      end
       -- the slot for the last thing sold: centred on the counter
       if MerchantBuyBackItem then
         MerchantBuyBackItem:ClearAllPoints()
