@@ -16,7 +16,9 @@ it, everyone simply plays with the normal CoA interface.
   `Interface\GlueXML\Hearthbound.toc`.
 - **Windows and buttons** (`Data/patch-HBU.MPQ`): wood and brass for frames, buttons, tabs, slots, the
   character window, the spell book, the social and quest windows.
-- **In-game interface** (`AddOns/HearthboundUI`): player and target frames, action bar, chat and minimap.
+- **In-game interface** (`AddOns/HearthboundUI`): player, target, party and target-of-target frames, action bar with
+  menu symbols, bag bar and experience rail, cast bar, buffs, tooltips, bags, loot, quest, merchant and dialog windows,
+  chat and minimap with its buttons.
 
 All three belong together and are switched on and off together.
 
@@ -40,6 +42,8 @@ Then delete the game's `Cache` folder and start the game.
 ## In the repository
 
 - `glue/`: the Lua of the login and character screens (also inside `patch-HB.MPQ`).
+- `kit/part1/`: the cut-out pieces of the second kit sheet set (menu symbols, minimap buttons, bag, loot, quest,
+  merchant and dialog windows, tooltip, cast bar, experience bar, party and target-of-target frames, aura frames).
 - `tools/`: the Python scripts that build the textures and both archives from the Hearthbound UI kit and the
   client's own files.
 

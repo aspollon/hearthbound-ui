@@ -1,0 +1,55 @@
+# Media of Hearthbound UI from kit part 1 (kit2/named): power-of-two BLPs into the add-on's Media folder,
+# with the used box of each padded picture written to uv2.txt for Core.lua.
+import sys; sys.path.insert(0, '/home/claude/mpqtool'); sys.path.insert(0, '/home/claude/skin')
+import numpy as np
+from PIL import Image, ImageDraw, ImageFilter
+import blp
+from kitmap import crisp
+SRC = '/home/claude/kit2/named/'; OUT = '/home/claude/hbui/Media/'
+uv = {}
+def load(n): return Image.open(SRC + n + '.png').convert('RGBA')
+def put(im, name, size, key=True):
+    # into a power-of-two canvas, centred and kept in shape; the used box is the uv of the named picture
+    W, H = size; s = min(W / im.width, H / im.height)
+    r = im.resize((max(1, round(im.width * s)), max(1, round(im.height * s))), Image.LANCZOS)
+    c = Image.new('RGBA', size); x = (W - r.width) // 2; y = (H - r.height) // 2; c.alpha_composite(r, (x, y))
+    c = crisp(c); blp.write(c, OUT + name + '.blp')
+    if key and (r.width, r.height) != size: uv[name] = (x / W, (x + r.width) / W, y / H, (y + r.height) / H)
+    return c
+for n in ['micro_character', 'micro_spellbook', 'micro_talents', 'micro_achievements', 'micro_questlog', 'micro_social',
+          'micro_lfg', 'micro_pvp', 'micro_mainmenu', 'micro_help']:
+    put(load(n), 'Micro_' + n[6:], (64, 64))
+for n in ['minimap_zoom_in', 'minimap_zoom_out', 'minimap_mail', 'minimap_calendar', 'minimap_tracking', 'minimap_lfg_eye', 'button_round_empty']:
+    put(load(n), 'Round_' + n.split('_', 1)[1], (64, 64))
+# the glow ring: its halo had a pink cast from the background, so it is turned amber
+g = np.asarray(load('button_round_glow')).astype(np.float32)
+lum = g[..., :3].mean(2, keepdims=True); halo = (g[..., 3:] < 250)
+amber = np.concatenate([np.minimum(255, lum * 1.25 + 60), np.minimum(255, lum * 0.95 + 30), lum * 0.45], 2)
+g[..., :3] = np.where(halo, amber, g[..., :3])
+put(Image.fromarray(g.clip(0, 255).astype(np.uint8), 'RGBA'), 'Round_glow', (128, 128))
+for n, o in [('aura_border_buff', 'AuraBuff'), ('aura_border_green', 'AuraGreen'), ('aura_border_debuff', 'AuraDebuff'),
+             ('item_slot', 'Slot'), ('item_slot_highlight', 'SlotHighlight')]:
+    put(load(n), o, (64, 64))
+put(load('party_frame'), 'PartyFrame', (512, 256))
+put(load('targettarget_frame'), 'ToTFrame', (256, 256))
+put(load('cast_bar'), 'CastBar', (1024, 128))
+put(load('xp_bar'), 'XPBar', (1024, 128))
+put(load('bag_window'), 'BagWindow', (512, 512))
+put(load('loot_window'), 'LootWindow', (256, 512))
+put(load('merchant_window'), 'MerchantWindow', (512, 512))
+put(load('quest_window'), 'QuestWindow', (512, 1024))
+put(load('dialog_panel'), 'DialogPanel', (512, 512))
+put(load('tooltip'), 'Tooltip', (512, 256))
+bb = load('bagbar_backpack_slots')
+put(bb.crop((0, 0, 410, bb.height)), 'Backpack', (128, 128))
+pouch = bb.crop((434, 145, 566, 277)); m = Image.new('L', pouch.size, 0)
+ImageDraw.Draw(m).ellipse((1, 1, pouch.width - 2, pouch.height - 2), fill=255)
+pouch.putalpha(Image.fromarray(np.minimum(np.asarray(pouch.getchannel('A')), np.asarray(m.filter(ImageFilter.GaussianBlur(1))))))
+put(pouch, 'BagSlot', (64, 64))
+open('/home/claude/kit2/uv2.txt', 'w').write('\n'.join('  %s = { %s },' % (k, ', '.join('%.6g' % v for v in t)) for k, t in sorted(uv.items())))
+print(len(uv), 'padded')
+# the empty round button with an open middle: a ring for icons the game keeps changing (tracking, add-on buttons)
+ring = np.asarray(load('button_round_empty')).astype(np.float32)
+hh, ww = ring.shape[:2]; yy, xx = np.mgrid[:hh, :ww]; rr = np.hypot(xx - ww / 2, yy - hh / 2)
+ring[..., 3] *= np.clip((rr - 82) / 4, 0, 1)
+put(Image.fromarray(ring.astype(np.uint8), 'RGBA'), 'RoundRing', (64, 64))

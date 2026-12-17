@@ -9,6 +9,17 @@ HB.UV = {
   NamePlate = { 0, 1, 0.0859375, 0.9140625 },
   ActionBoard = { 0, 1, 0.1484375, 0.84765625 },
   ActionBoardWide = { 0, 1, 0.21484375, 0.78515625 },
+  Backpack = { 0.015625, 0.984375, 0, 1 },
+  BagWindow = { 0.0878906, 0.912109, 0, 1 },
+  CastBar = { 0, 1, 0.125, 0.867188 },
+  DialogPanel = { 0, 1, 0.177734, 0.820312 },
+  LootWindow = { 0.0078125, 0.992188, 0, 1 },
+  MerchantWindow = { 0.113281, 0.886719, 0, 1 },
+  PartyFrame = { 0, 1, 0.125, 0.871094 },
+  QuestWindow = { 0, 1, 0.139648, 0.860352 },
+  ToTFrame = { 0.0859375, 0.910156, 0, 1 },
+  Tooltip = { 0, 1, 0.21875, 0.78125 },
+  XPBar = { 0, 1, 0.1875, 0.804688 },
 }
 HB.modules = {}
 
@@ -18,6 +29,56 @@ function HB.Tex(parent, file, layer, uvKey)
   local uv = uvKey and HB.UV[uvKey]
   if uv then t:SetTexCoord(uv[1], uv[2], uv[3], uv[4]) end
   return t
+end
+
+-- a picture of the kit at its used box; `u0..v1` pick a part of it in fractions of that box (default all)
+function HB.Art(parent, file, layer, u0, u1, v0, v1)
+  local t = parent:CreateTexture(nil, layer or "ARTWORK")
+  t:SetTexture(HB.MEDIA .. file)
+  local b = HB.UV[file] or { 0, 1, 0, 1 }
+  local function U(f) return b[1] + (b[2] - b[1]) * f end
+  local function V(f) return b[3] + (b[4] - b[3]) * f end
+  t:SetTexCoord(U(u0 or 0), U(u1 or 1), V(v0 or 0), V(v1 or 1))
+  return t
+end
+
+-- puts `region` on the part of `art` given in fractions of the art's size (as measured on the kit picture)
+function HB.Into(region, art, fx0, fy0, fx1, fy1)
+  local w, h = art:GetWidth(), art:GetHeight()
+  region:ClearAllPoints()
+  region:SetPoint("TOPLEFT", art, "TOPLEFT", fx0 * w, -fy0 * h)
+  region:SetPoint("BOTTOMRIGHT", art, "TOPLEFT", fx1 * w, -fy1 * h)
+end
+
+-- a kit frame in nine pieces that keeps its corners at `edge` pixels whatever size `owner` has; cx, cy = the
+-- corner's share of the picture's width and height
+function HB.Nine9(owner, file, edge, cx, cy, layer, inset)
+  local p, cuts = {}, { { 0, cx }, { cx, 1 - cx }, { 1 - cx, 1 } }
+  local rows = { { 0, cy }, { cy, 1 - cy }, { 1 - cy, 1 } }
+  for r = 1, 3 do for c = 1, 3 do
+    local t = HB.Art(owner, file, layer or "BACKGROUND", cuts[c][1], cuts[c][2], rows[r][1], rows[r][2])
+    p[(r - 1) * 3 + c] = t
+  end end
+  local i = inset or 0
+  local ex, ey = edge, edge   -- cx, cy are chosen so the corner is square on the picture
+  p[1]:SetPoint("TOPLEFT", owner, "TOPLEFT", -i, i); p[1]:SetSize(ex, ey)
+  p[3]:SetPoint("TOPRIGHT", owner, "TOPRIGHT", i, i); p[3]:SetSize(ex, ey)
+  p[7]:SetPoint("BOTTOMLEFT", owner, "BOTTOMLEFT", -i, -i); p[7]:SetSize(ex, ey)
+  p[9]:SetPoint("BOTTOMRIGHT", owner, "BOTTOMRIGHT", i, -i); p[9]:SetSize(ex, ey)
+  p[2]:SetPoint("TOPLEFT", p[1], "TOPRIGHT"); p[2]:SetPoint("BOTTOMRIGHT", p[3], "BOTTOMLEFT")
+  p[8]:SetPoint("TOPLEFT", p[7], "TOPRIGHT"); p[8]:SetPoint("BOTTOMRIGHT", p[9], "BOTTOMLEFT")
+  p[4]:SetPoint("TOPLEFT", p[1], "BOTTOMLEFT"); p[4]:SetPoint("BOTTOMRIGHT", p[7], "TOPRIGHT")
+  p[6]:SetPoint("TOPLEFT", p[3], "BOTTOMLEFT"); p[6]:SetPoint("BOTTOMRIGHT", p[9], "TOPRIGHT")
+  p[5]:SetPoint("TOPLEFT", p[1], "BOTTOMRIGHT"); p[5]:SetPoint("BOTTOMRIGHT", p[9], "TOPLEFT")
+  return p
+end
+
+-- a long kit bar in three pieces: its end caps keep their shape, the middle stretches
+function HB.Three(owner, file, cap, layer)
+  local l = HB.Art(owner, file, layer, 0, cap, 0, 1)
+  local m = HB.Art(owner, file, layer, cap, 1 - cap, 0, 1)
+  local r = HB.Art(owner, file, layer, 1 - cap, 1, 0, 1)
+  return l, m, r
 end
 
 -- hides a texture for good: the game cannot show it again by setting a new file

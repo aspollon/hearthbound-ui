@@ -2,11 +2,18 @@
 ## Title: |cffd8a24aHearthbound|r UI
 ## Notes: The Hearthbound interface: wood, brass and parchment in place of the stock art. Switch it off to get the default UI back.
 ## Author: Hearthbound
-## Version: 0.1.0
+## Version: 0.2.0
 ## SavedVariables: HearthboundUIDB
 Core.lua
 UnitFrames.lua
 ActionBars.lua
+Bars.lua
+CastBar.lua
+Auras.lua
+Party.lua
+Tooltip.lua
+Bags.lua
+Windows.lua
 Minimap.lua
 Chat.lua
 Frames.lua

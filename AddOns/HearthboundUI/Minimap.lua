@@ -39,3 +39,76 @@ HB.Module("Minimap", function()
     HB.Font(MinimapZoneText, 12)
   end
 end)
+
+-- The buttons around the map: the kit's round wooden buttons with painted symbols. Buttons whose icon the game
+-- changes (tracking type, add-on buttons) keep their icon inside the kit's open ring.
+local function Round(btn, file, size)
+  if not btn then return end
+  size = size or 26
+  btn:SetSize(size, size)
+  for _, k in ipairs({ "SetNormalTexture", "SetPushedTexture", "SetDisabledTexture" }) do
+    if btn[k] then btn[k](btn, HB.MEDIA .. file) end
+  end
+  local n, p, d = btn:GetNormalTexture(), btn:GetPushedTexture(), btn.GetDisabledTexture and btn:GetDisabledTexture()
+  for _, t in ipairs({ n, p, d }) do
+    if t then t:ClearAllPoints(); t:SetAllPoints(btn); t:SetTexCoord(0, 1, 0, 1); t.SetTexCoord = function() end end
+  end
+  if p then p:SetVertexColor(0.75, 0.7, 0.65) end
+  if d and d.SetDesaturated then d:SetDesaturated(true) end
+  if btn.SetHighlightTexture then
+    btn:SetHighlightTexture(HB.MEDIA .. "Round_glow")
+    local h = btn:GetHighlightTexture()
+    h:ClearAllPoints(); h:SetPoint("CENTER"); h:SetSize(size * 1.25, size * 1.25); h:SetBlendMode("ADD"); h:SetAlpha(0.5)
+  end
+end
+
+-- an icon in the open ring, cut round-ish so its corners hide under the wood
+local function Ringed(btn, icon, border)
+  if not btn or btn.hbRing then return end
+  if border then HB.Kill(border) end
+  HB.KillByFile(btn, { "minimap-trackingborder", "ui-minimap-background" })
+  local r = btn:CreateTexture(nil, "OVERLAY", nil, 7)
+  r:SetTexture(HB.MEDIA .. "RoundRing")
+  r:SetPoint("CENTER", icon or btn, "CENTER")
+  local s = math.max(btn:GetWidth(), 20) * 1.05
+  r:SetSize(s, s)
+  btn.hbRing = r
+  if icon then icon:SetTexCoord(0.1, 0.9, 0.1, 0.9) end
+end
+
+HB.Module("MinimapButtons", function()
+  Round(MinimapZoomIn, "Round_zoom_in", 24)
+  Round(MinimapZoomOut, "Round_zoom_out", 24)
+  -- the day-night clock moves its picture by the time of day; the calendar symbol stays still
+  Round(GameTimeFrame, "Round_calendar", 28)
+  if MiniMapMailFrame then
+    HB.Kill(MiniMapMailBorder)
+    if MiniMapMailIcon then
+      MiniMapMailIcon:SetTexture(HB.MEDIA .. "Round_mail"); MiniMapMailIcon:SetTexCoord(0, 1, 0, 1)
+      MiniMapMailIcon:ClearAllPoints(); MiniMapMailIcon:SetAllPoints(MiniMapMailFrame)
+    end
+    MiniMapMailFrame:SetSize(28, 28)
+  end
+  if MiniMapTracking then
+    HB.Kill(MiniMapTrackingBackground)
+    Ringed(MiniMapTrackingButton or MiniMapTracking, MiniMapTrackingIcon, MiniMapTrackingButtonBorder)
+  end
+  if MiniMapLFGFrame then Ringed(MiniMapLFGFrame, MiniMapLFGFrameIcon, MiniMapLFGFrameBorder) end
+  if MiniMapBattlefieldFrame then Ringed(MiniMapBattlefieldFrame, MiniMapBattlefieldIcon, MiniMapBattlefieldBorder) end
+  -- add-on buttons (LibDBIcon and the like) carry the stock tracking border; it becomes the kit's ring
+  local function AddOns()
+    for _, f in ipairs({ Minimap:GetChildren() }) do
+      if f:GetObjectType() == "Button" and not f.hbRing and f ~= MinimapZoomIn and f ~= MinimapZoomOut then
+        for _, r in ipairs({ f:GetRegions() }) do
+          local file = r.GetTexture and (r:GetTexture() or ""):lower() or ""
+          if file:find("minimap-trackingborder", 1, true) then
+            local icon = f.icon or _G[(f:GetName() or "") .. "Icon"]
+            pcall(Ringed, f, icon, r)
+            break
+          end
+        end
+      end
+    end
+  end
+  AddOns(); HB.After(3, AddOns); HB.After(10, AddOns)
+end)
