@@ -178,16 +178,55 @@ HB.Module("Windows", function()
   local art = MerchantFrame and MerchantFrame.hbArt
   if art then
     -- a wider stall: room for item names on two lines next to each other
-    MerchantFrame:SetWidth(MerchantFrame:GetWidth() + 70)
-    for i = 1, BUYBACK_ITEMS_PER_PAGE or 12 do
-      local n = _G["MerchantItem" .. i .. "Name"]
-      if n then n:SetWidth(128); n:SetJustifyH("LEFT") end
-      local it = _G["MerchantItem" .. i]
-      if i % 2 == 0 and it then
-        local p, rel, rp, _, y = it:GetPoint(1)
-        if p and rel == _G["MerchantItem" .. (i - 1)] then it:SetPoint(p, rel, rp, 18, y) end
+    MerchantFrame:SetWidth(MerchantFrame:GetWidth() + 110)
+    -- the goods stand in centred rows under the awning, each as a card: icon, name below it, price below that
+    -- (inner panel of the stall picture: x 0.155-0.855, y 0.215-0.875 of the art)
+    local function Grid()
+      local w, h = art:GetWidth(), art:GetHeight()
+      if not w or w <= 0 then return end
+      local buyback = MerchantFrame.selectedTab == 2
+      local count = buyback and (BUYBACK_ITEMS_PER_PAGE or 12) or (MERCHANT_ITEMS_PER_PAGE or 10)
+      local shownCount = 0
+      for i = 1, count do local it = _G["MerchantItem" .. i]; if it and it:IsShown() then shownCount = i end end
+      local cols = 4
+      local x0, x1, y0 = w * 0.155, w * 0.855, h * 0.215
+      local cw = (x1 - x0) / cols
+      local ch = buyback and (h * 0.66 / 3) or (h * 0.50 / 3)
+      for i = 1, count do
+        local it = _G["MerchantItem" .. i]
+        if it then
+          local row, col = math.floor((i - 1) / cols), (i - 1) % cols
+          local inRow = math.min(cols, math.max(1, shownCount - row * cols))
+          local left = x0 + (x1 - x0 - inRow * cw) / 2
+          it:ClearAllPoints(); it:SetSize(cw, ch)
+          it:SetPoint("TOP", art, "TOPLEFT", left + (col + 0.5) * cw, -(y0 + row * ch))
+          local b, n = _G["MerchantItem" .. i .. "ItemButton"], _G["MerchantItem" .. i .. "Name"]
+          local m, a = _G["MerchantItem" .. i .. "MoneyFrame"], _G["MerchantItem" .. i .. "AltCurrencyFrame"]
+          if b then b:ClearAllPoints(); b:SetPoint("TOP", it, "TOP", 0, -2) end
+          if n then
+            n:ClearAllPoints(); n:SetPoint("TOP", b or it, "BOTTOM", 0, -3)
+            n:SetWidth(cw - 6); n:SetHeight(26); n:SetJustifyH("CENTER"); n:SetJustifyV("TOP")
+          end
+          if m then m:ClearAllPoints(); m:SetPoint("TOP", n or it, "BOTTOM", 6, -1) end
+          if a then
+            a:ClearAllPoints()
+            if m and m:IsShown() then a:SetPoint("TOP", m, "BOTTOM", 0, -1) else a:SetPoint("TOP", n or it, "BOTTOM", 6, -1) end
+          end
+        end
+      end
+      -- the slot for the last thing sold: centred on the counter
+      if MerchantBuyBackItem then
+        MerchantBuyBackItem:ClearAllPoints()
+        -- the frame starts at its item button, whose middle goes on the counter's middle
+        local bw = MerchantBuyBackItemItemButton and MerchantBuyBackItemItemButton:GetWidth() or 37
+        MerchantBuyBackItem:SetPoint("BOTTOMLEFT", art, "BOTTOM", -bw / 2, h * 0.14)
       end
     end
+    for _, fn in ipairs({ "MerchantFrame_UpdateMerchantInfo", "MerchantFrame_UpdateBuybackInfo", "MerchantFrame_Update" }) do
+      if _G[fn] then hooksecurefunc(fn, function() pcall(Grid) end) end
+    end
+    art:HookScript("OnSizeChanged", function() pcall(Grid) end)
+    HB.After(1, function() pcall(Grid) end)
     -- the stall's own furniture: the name on the awning, the tabs under the counter, no grey slot bars
     local function Fit()
       local h = art:GetHeight()
