@@ -60,15 +60,30 @@ local function Gossip()
   g.hbArt = art
 end
 
--- dialogs open in the middle of the screen instead of the stock left-hand slot
-local CENTRED = { MerchantFrame = true, GossipFrame = true, QuestFrame = true, BankFrame = true, AuctionFrame = true }
+-- dialogs open in the middle of the screen instead of the stock left-hand slot. The game places panels in
+-- FramePositionDelegate before showing them, and again when another panel opens: both are followed.
+local CENTRED = { "MerchantFrame", "GossipFrame", "QuestFrame", "BankFrame", "AuctionFrame", "TaxiFrame", "MailFrame",
+                  "ClassTrainerFrame", "TradeFrame", "ItemTextFrame", "TabardFrame", "PetStableFrame",
+                  "GuildRegistrarFrame", "PetitionFrame", "GuildBankFrame", "BarberShopFrame" }
+local function Put(f)
+  if f and f:IsShown() then f:ClearAllPoints(); f:SetPoint("CENTER", UIParent, "CENTER", 0, 30) end
+end
 local function Centre()
-  for name in pairs(CENTRED) do
+  for _, name in ipairs(CENTRED) do Put(_G[name]) end
+end
+local function HookAll()
+  for _, name in ipairs(CENTRED) do
     local f = _G[name]
-    if f and f:IsShown() then f:ClearAllPoints(); f:SetPoint("CENTER", UIParent, "CENTER", 0, 30) end
+    if f and not f.hbCentred then f.hbCentred = true; f:HookScript("OnShow", Put) end
   end
 end
+if FramePositionDelegate and FramePositionDelegate.UpdateUIPanelPositions then
+  hooksecurefunc(FramePositionDelegate, "UpdateUIPanelPositions", function() pcall(Centre) end)
+end
 if UpdateUIPanelPositions then hooksecurefunc("UpdateUIPanelPositions", function() pcall(Centre) end) end
+local centreEv = CreateFrame("Frame")
+centreEv:RegisterEvent("PLAYER_LOGIN"); centreEv:RegisterEvent("ADDON_LOADED")
+centreEv:SetScript("OnEvent", function() pcall(HookAll) end)
 
 local function Popups()
   for i = 1, STATICPOPUP_NUMDIALOGS or 4 do
@@ -117,6 +132,17 @@ HB.Module("Windows", function()
   end
   local art = MerchantFrame and MerchantFrame.hbArt
   if art then
+    -- a wider stall: room for item names on two lines next to each other
+    MerchantFrame:SetWidth(MerchantFrame:GetWidth() + 70)
+    for i = 1, BUYBACK_ITEMS_PER_PAGE or 12 do
+      local n = _G["MerchantItem" .. i .. "Name"]
+      if n then n:SetWidth(128); n:SetJustifyH("LEFT") end
+      local it = _G["MerchantItem" .. i]
+      if i % 2 == 0 and it then
+        local p, rel, rp, _, y = it:GetPoint(1)
+        if p and rel == _G["MerchantItem" .. (i - 1)] then it:SetPoint(p, rel, rp, 18, y) end
+      end
+    end
     -- the stall's own furniture: the name on the awning, the tabs under the counter, no grey slot bars
     local function Fit()
       local h = art:GetHeight()
