@@ -39,7 +39,7 @@ local function Micro()
   HB.Kill(MicroButtonPortrait)
 end
 
--- the backpack becomes the kit's leather backpack, the four bag slots sit in pouch rings
+-- the backpack becomes the kit's leather backpack, the four bag slots sit in square wooden sockets
 local function BagBar()
   local bp = MainMenuBarBackpackButton
   if bp then
@@ -57,10 +57,10 @@ local function BagBar()
       HB.Kill(s:GetNormalTexture())
       local icon = _G["CharacterBag" .. i .. "SlotIconTexture"]
       if icon then icon:SetTexCoord(0.12, 0.88, 0.12, 0.88) end
-      -- the pouch's opening is 49 of its 66 pixel radius: the ring is that much larger than the slot
+      -- the socket's opening is 0.87 of its size: the socket is that much larger than the slot
       local ring = s:CreateTexture(nil, "OVERLAY")
       ring:SetTexture(HB.MEDIA .. "BagSlot")
-      ring:SetPoint("CENTER"); ring:SetSize(s:GetWidth() * 1.35, s:GetHeight() * 1.35)
+      ring:SetPoint("CENTER"); ring:SetSize(s:GetWidth() * 1.15, s:GetHeight() * 1.15)
     end
   end
 end

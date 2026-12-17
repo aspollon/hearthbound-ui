@@ -43,10 +43,11 @@ put(load('dialog_panel'), 'DialogPanel', (512, 512))
 put(load('tooltip'), 'Tooltip', (512, 256))
 bb = load('bagbar_backpack_slots')
 put(bb.crop((0, 0, 410, bb.height)), 'Backpack', (128, 128))
-pouch = bb.crop((434, 145, 566, 277)); m = Image.new('L', pouch.size, 0)
-ImageDraw.Draw(m).ellipse((1, 1, pouch.width - 2, pouch.height - 2), fill=255)
-pouch.putalpha(Image.fromarray(np.minimum(np.asarray(pouch.getchannel('A')), np.asarray(m.filter(ImageFilter.GaussianBlur(1))))))
-put(pouch, 'BagSlot', (64, 64))
+# bag slots: square like everything else on the bar; the item socket cut close around its opening (61-322 of
+# 384), with the opening itself left clear so the bag's icon shows
+sl = load('item_slot').crop((45, 45, 339, 341)); a = np.asarray(sl).copy()
+a[20:276, 20:276, 3] = 0
+put(Image.fromarray(a, 'RGBA'), 'BagSlot', (64, 64))
 open('/home/claude/kit2/uv2.txt', 'w').write('\n'.join('  %s = { %s },' % (k, ', '.join('%.6g' % v for v in t)) for k, t in sorted(uv.items())))
 print(len(uv), 'padded')
 # the empty round button with an open middle: a ring for icons the game keeps changing (tracking, add-on buttons)
