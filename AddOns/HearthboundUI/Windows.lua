@@ -130,6 +130,46 @@ local centreEv = CreateFrame("Frame")
 centreEv:RegisterEvent("PLAYER_LOGIN"); centreEv:RegisterEvent("ADDON_LOADED"); centreEv:RegisterEvent("PLAYER_REGEN_ENABLED")
 centreEv:SetScript("OnEvent", function() pcall(HookAll) end)
 
+-- the answer buttons of gossip and quest windows sit side by side, centred, on the board's bottom beam
+local ROWS = {
+  GossipFrame = { "GossipFrameGreetingGoodbyeButton" },
+  QuestFrame = { "QuestFrameAcceptButton", "QuestFrameDeclineButton", "QuestFrameCompleteButton", "QuestFrameGoodbyeButton",
+                 "QuestFrameCompleteQuestButton", "QuestFrameCancelButton", "QuestFrameGreetingGoodbyeButton" },
+}
+local function Row(frame)
+  local art, names = frame and frame.hbArt, ROWS[frame and frame:GetName() or ""]
+  if not art or not names then return end
+  local list, width, gap = {}, 0, 8
+  for _, n in ipairs(names) do
+    local b = _G[n]
+    if b and b:IsVisible() then list[#list + 1] = b; width = width + b:GetWidth() end
+  end
+  width = width + gap * math.max(0, #list - 1)
+  local x = -width / 2
+  for _, b in ipairs(list) do
+    b:ClearAllPoints(); b:SetPoint("LEFT", art, "BOTTOM", x, art:GetHeight() * 0.04)
+    x = x + b:GetWidth() + gap
+  end
+end
+local function Rows()
+  for name in pairs(ROWS) do
+    local f = _G[name]
+    if f and not f.hbRows then
+      f.hbRows = true
+      local function Later() pcall(Row, f); HB.After(0, function() pcall(Row, f) end) end
+      f:HookScript("OnShow", Later)
+      for _, panel in ipairs({ "QuestFrameDetailPanel", "QuestFrameProgressPanel", "QuestFrameRewardPanel", "QuestFrameGreetingPanel", "GossipFrameGreetingPanel" }) do
+        local p = _G[panel]
+        if p and p:GetParent() == f then p:HookScript("OnShow", Later) end
+      end
+      for _, n in ipairs(ROWS[name]) do
+        local b = _G[n]
+        if b then b:HookScript("OnShow", Later); b:HookScript("OnHide", Later) end
+      end
+    end
+  end
+end
+
 local function Popups()
   for i = 1, STATICPOPUP_NUMDIALOGS or 4 do
     local p = _G["StaticPopup" .. i]
@@ -245,6 +285,7 @@ HB.Module("Windows", function()
     HB.Kill(MerchantBuyBackItemNameFrame); HB.Kill(MerchantBuyBackItemSlotTexture)
   end
   Gossip()
+  pcall(Rows)
   Board(BankFrame, 10)
   local ev = CreateFrame("Frame")
   ev:RegisterEvent("ADDON_LOADED")
