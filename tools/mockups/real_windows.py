@@ -20,9 +20,11 @@ def close(fx, fy, fw):   # UIPanelCloseButton at TOPRIGHT -30,-8 as the template
 def icon(n, x, y, s=37):
     sc.rect(x, y, s, s, (30, 20, 12, 220)); return
     t = blp('Micro_' + n); w, h = t.size; sc.put(t.crop((int(w * .22), int(h * .22), int(w * .78), int(h * .78))), x, y, s, s)
+if DARK:
+    CT = {k: night(v) if hasattr(v, 'convert') else v for k, v in CT.items()}; BTN = night(BTN)
 QS2 = Image.open('UI-Quickslot2.png').convert('RGBA')
 ic = ['social'] * 10
-ink = (60, 36, 16)
+ink = INK
 
 if MODE == 'quest':
     # quest: UIPanel left slot, TOPLEFT 0,-104, 384x512; art inset 4,4,26,62
@@ -74,8 +76,8 @@ if MODE == 'merchant':
     # dialog: StaticPopup1 at TOP 0,-135, 320 wide; art -16,+26 to +16,-14; text darkened by the add-on
     dw, dh = 320, 116; dx, dy = (UIW - dw) / 2, 135
     sc.put(tex('DialogPanel'), dx - 16, dy - 26, dw + 32, dh + 40)
-    sc.text(dx + dw / 2, dy + 32, 'Leave the camp packed up?', 11, (61, 36, 15), anchor='mm', shadow=False)
+    sc.text(dx + dw / 2, dy + 32, 'Leave the camp packed up?', 11, INK, anchor='mm', shadow=False)
     sc.put(ctl('Interface\\Buttons\\UI-CheckBox-Check.blp'), dx + 70, dy + 44, 26, 26)
-    sc.text(dx + 98, dy + 57, 'Keep the fire burning', 10, (61, 36, 15), anchor='lm', shadow=False)
+    sc.text(dx + 98, dy + 57, 'Keep the fire burning', 10, INK, anchor='lm', shadow=False)
     button(dx + 30, dy + dh - 34, 128, 'Okay'); button(dx + dw - 30 - 128, dy + dh - 34, 128, 'Cancel')
-sc.save('/mnt/user-data/outputs/Hearthbound-Mockup-%s.jpg' % {'quest': '3-Quest-Beute-Taschen', 'merchant': '4-Haendler-Dialog-Taschen'}[MODE]); print('ok')
+sc.save('/mnt/user-data/outputs/Hearthbound-Mockup-%s%s.jpg' % ({'quest': '3-Quest-Beute-Taschen', 'merchant': '4-Haendler-Dialog-Taschen'}[MODE], '-Dunkel' if DARK else '')); print('ok')

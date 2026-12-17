@@ -31,9 +31,14 @@ local function Popups()
       art:SetPoint("BOTTOMRIGHT", p, "BOTTOMRIGHT", 16, -14)
       HB.Art(art, "DialogPanel", "BACKGROUND"):SetAllPoints(art)
       p.hbArt = art
-      -- white text would vanish on parchment
+      -- white text would vanish on parchment (the night mode's light ink: Night.lua)
       local text = _G["StaticPopup" .. i .. "Text"]
-      if text then text:SetTextColor(0.24, 0.14, 0.06); text:SetShadowOffset(0, 0); text.SetTextColor = function() end end
+      if text then
+        local set = text.SetTextColor
+        text.hbInk = function(r, g, b) set(text, r, g, b) end
+        local c = HB.ink or { 0.24, 0.14, 0.06 }
+        set(text, c[1], c[2], c[3]); text:SetShadowOffset(0, 0); text.SetTextColor = function() end
+      end
     end
   end
 end

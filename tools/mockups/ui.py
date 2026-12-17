@@ -1,6 +1,9 @@
 # Renders the in-game screen the way Hearthbound UI lays it out: the add-on's own textures (read from its BLPs),
 # placed with the stock 3.3.5 frame positions and the add-on's anchors and sizes, at UI scale 1080/768.
-import struct
+import struct, os
+import numpy as np
+DARK = os.environ.get('HB_DARK') == '1'
+INK = (236, 222, 190) if DARK else (61, 36, 15)
 from PIL import Image, ImageDraw, ImageFont, ImageFilter, ImageEnhance
 MEDIA = '/home/claude/hbui/Media/'
 S = 1080 / 768; UIW = 1920 / S
@@ -15,7 +18,20 @@ def blp(name):
     d = open(MEDIA + name + '.blp', 'rb').read()
     w, h = struct.unpack('<II', d[12:20]); off = struct.unpack('<16I', d[20:84])[0]
     b, g, r, a = Image.frombytes('RGBA', (w, h), d[off:off + w * h * 4]).split()
-    im = Image.merge('RGBA', (r, g, b, a)); _cache[name] = im; return im
+    im = Image.merge('RGBA', (r, g, b, a))
+    if DARK and name not in ('BarFill',): im = night(im)
+    _cache[name] = im; return im
+def night(im):
+    # dark mode as the add-on would tint it: wood and metal at ~55 %, a little cooler; parchment to dark leather
+    a = np.asarray(im).astype(np.float32) / 255; rgb = a[..., :3]
+    mx = rgb.max(-1); mn = rgb.min(-1); sat = np.where(mx > 0, (mx - mn) / np.maximum(mx, 1e-4), 0)
+    paper = np.clip((mx - 0.62) / 0.2, 0, 1) * np.clip((0.5 - sat) / 0.2, 0, 1)
+    wood = rgb * np.array([0.52, 0.54, 0.6])
+    lum = (rgb @ np.array([0.3, 0.59, 0.11]))[..., None]
+    leather = np.array([0.16, 0.12, 0.10]) + (lum - 0.75) * np.array([0.35, 0.3, 0.27])
+    out = wood * (1 - paper[..., None]) + leather * paper[..., None]
+    a[..., :3] = np.clip(out, 0, 1)
+    return Image.fromarray((a * 255).astype(np.uint8), 'RGBA')
 def tex(name, u0=0, u1=1, v0=0, v1=1):
     """The used box of a medium (its UV), optionally a part of it in fractions."""
     im = blp(name); b = UV.get(name, [0, 1, 0, 1]); W, H = im.size
