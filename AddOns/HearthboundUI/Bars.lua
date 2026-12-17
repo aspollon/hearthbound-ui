@@ -77,10 +77,10 @@ local function XP()
   local function Place()
     bar:ClearAllPoints()
     if board then
-      bar:SetPoint("CENTER", board, "TOP", 0, -10)
-      bar:SetSize(math.max(300, board:GetWidth() * 0.72), 5)
+      bar:SetPoint("CENTER", board, "TOP", 0, -7)
+      bar:SetSize(math.max(300, board:GetWidth() * 0.72), 3)
     else
-      bar:SetPoint("BOTTOM", MainMenuBar, "TOP", 0, 4); bar:SetSize(600, 5)
+      bar:SetPoint("BOTTOM", MainMenuBar, "TOP", 0, 4); bar:SetSize(600, 3)
     end
   end
   Place(); HB.After(1, Place)

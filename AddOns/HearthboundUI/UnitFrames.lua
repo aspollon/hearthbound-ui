@@ -22,6 +22,7 @@ local function Style(o)
     art:SetPoint("TOPLEFT", portrait, "TOPRIGHT", -6, 12)
   end
   o.art = art
+  frame.hbArt = art
   local bars = HB.Tex(art, "UnitBars", "BACKGROUND", "UnitBars")
   bars:SetAllPoints(art)
   if o.mirror then local u = HB.UV.UnitBars; bars:SetTexCoord(u[2], u[1], u[3], u[4]) end

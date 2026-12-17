@@ -10,10 +10,10 @@ HB.Module("Minimap", function()
   local holder = CreateFrame("Frame", nil, Minimap)
   holder:SetFrameLevel(Minimap:GetFrameLevel() + 1)
   holder:SetAllPoints(Minimap)
-  -- a slim brass-and-wood ring: its opening (radius 100 of 128) is the map's edge, so mail, zoom and the
+  -- a slim brass-and-wood ring: its opening (radius 193 of 256) is the map's edge, so mail, zoom and the
   -- buttons around the map stay outside it
   local ring = HB.Tex(holder, "MinimapRing", "ARTWORK")
-  ring:SetSize(size * 1.28, size * 1.28)
+  ring:SetSize(size * 1.33, size * 1.33)
   ring:SetPoint("CENTER", Minimap, "CENTER")
   local k = size / 140
   -- everything the game and other add-ons put on the map draws above the ring

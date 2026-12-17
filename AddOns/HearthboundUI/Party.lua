@@ -47,6 +47,10 @@ local function ToT()
   if hp then hp:SetFrameLevel(art:GetFrameLevel() + 2); HB.Into(hp, art, 44 / 318, 321 / 386, 274 / 318, 347 / 386) end
   -- one slot only: the power bar stays out of sight
   if TargetFrameToTManaBar then TargetFrameToTManaBar:SetAlpha(0) end
+  -- under the target's board instead of over its lower bar, clear of its portrait ring
+  if TargetFrame.hbArt and not InCombatLockdown() then
+    f:ClearAllPoints(); f:SetPoint("TOPLEFT", TargetFrame.hbArt, "BOTTOMLEFT", 150, -6)
+  end
   local name = TargetFrameToTTextureFrameName
   if name then name:ClearAllPoints(); name:SetPoint("TOP", art, "BOTTOM", 0, 2); HB.Font(name, 9) end
 end

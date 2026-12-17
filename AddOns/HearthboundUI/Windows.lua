@@ -39,8 +39,14 @@ local function Popups()
 end
 
 HB.Module("Windows", function()
-  Skin(LootFrame, "LootWindow", { 2, 2, 64, 6 })
-  Skin(QuestFrame, "QuestWindow", { 4, 4, 26, 62 }, { "ui-questdetails", "ui-questgreeting", "ui-questframe-" })
-  Skin(MerchantFrame, "MerchantWindow", { 2, -14, 24, 58 })
+  -- insets worked out so each picture's inner panel covers where the stock window puts its text and buttons:
+  -- the quest text from x 19, the merchant's items from x 11 (moved to 36, clear of the stall's posts), loot names
+  Skin(LootFrame, "LootWindow", { 2, 2, 40, 6 })
+  Skin(QuestFrame, "QuestWindow", { -23, 12, -1, 20 }, { "ui-questdetails", "ui-questgreeting", "ui-questframe-" })
+  Skin(MerchantFrame, "MerchantWindow", { -40, -50, -6, 25 })
+  if MerchantItem1 then
+    local p, rel, rp, x, y = MerchantItem1:GetPoint(1)
+    if p then MerchantItem1:SetPoint(p, rel, rp, (x or 0) + 25, y) end
+  end
   Popups()
 end)

@@ -1,5 +1,5 @@
--- Chat: the main chat window sits on the kit's dark wooden panel (nine pieces, corners keep their brass). The
--- tabs and buttons come from the Hearthbound skin patch.
+-- Chat: the main chat window sits on the kit's chat board (nine pieces, corners keep their brass) with its input
+-- strip below; the tabs are the kit's wooden plaques.
 local HB = HearthboundUI
 
 local function Nine(owner, file, edge)
@@ -51,12 +51,8 @@ local function Clear(i)
   end
   local eb = _G[n .. "EditBox"]
   if eb then
-    -- the input line becomes a recessed slot from the kit, so there is always a field to click into
+    -- the board's own input strip is the field to click into
     HB.KillByFile(eb, { "ui-chatinputborder" })
-    local field = eb:CreateTexture(nil, "BACKGROUND")
-    field:SetTexture(HB.MEDIA .. "InputField")
-    field:SetPoint("TOPLEFT", eb, "TOPLEFT", 0, -2)
-    field:SetPoint("BOTTOMRIGHT", eb, "BOTTOMRIGHT", 0, 2)
   end
 end
 
@@ -66,7 +62,9 @@ local function Tabs()
     local tab = _G["ChatFrame" .. i .. "Tab"]
     if tab and tab.hbPlate then
       local on = _G["ChatFrame" .. i] == SELECTED_CHAT_FRAME
-      tab.hbPlate:SetTexture(HB.MEDIA .. (on and "ChatTabOn" or "ChatTab"))
+      local file = on and "ChatTabOn" or "ChatTab"
+      local u = HB.UV[file]
+      tab.hbPlate:SetTexture(HB.MEDIA .. file); tab.hbPlate:SetTexCoord(u[1], u[2], u[3], u[4])
     end
   end
 end
@@ -76,24 +74,44 @@ HB.Module("Chat", function()
   if not chat then return end
   for i = 1, NUM_CHAT_WINDOWS or 10 do Clear(i) end
   Tabs()
+  -- the board's input strip hangs below the chat: the game's own placement keeps the chat that much higher
+  local pos = UIPARENT_MANAGED_FRAME_POSITIONS
+  for _, n in ipairs({ "ChatFrame1", "ChatFrame2" }) do
+    if pos and pos[n] and pos[n].baseY and not pos[n].hbRaised then pos[n].baseY = pos[n].baseY + 55; pos[n].hbRaised = true end
+  end
+  if UIParent_ManageFramePositions then pcall(UIParent_ManageFramePositions) end
   local panel = CreateFrame("Frame", "HearthboundChatPanel", UIParent)
   panel:SetFrameStrata("BACKGROUND")
-  -- one board under the scroll buttons, the text and the input line; the tabs sit on its top edge
-  panel:SetPoint("TOPLEFT", chat, "TOPLEFT", -40, 6)
-  panel:SetPoint("BOTTOMRIGHT", chat, "BOTTOMRIGHT", 10, -38)
-  Nine(panel, "PanelDark", 30)
-  panel:SetAlpha(0.95)
+  -- one board under the scroll buttons, the text and the input strip; the tabs sit on its top edge
+  panel:SetPoint("TOPLEFT", chat, "TOPLEFT", -32, 6)
+  panel:SetPoint("BOTTOMRIGHT", chat, "BOTTOMRIGHT", 10, -58)
+  -- the strip: rows 330-441 of the 1028-wide picture, input slot in its rows 25-75, brass caps 50 wide
+  local strip = CreateFrame("Frame", nil, panel)
+  strip:SetPoint("BOTTOMLEFT"); strip:SetPoint("BOTTOMRIGHT")
+  local l, m, r = HB.Three(strip, "ChatPanelBottom", 0.0486, "BACKGROUND")
+  l:SetPoint("TOPLEFT"); l:SetPoint("BOTTOMLEFT"); r:SetPoint("TOPRIGHT"); r:SetPoint("BOTTOMRIGHT")
+  m:SetPoint("TOPLEFT", l, "TOPRIGHT"); m:SetPoint("BOTTOMRIGHT", r, "BOTTOMLEFT")
+  local top = CreateFrame("Frame", nil, panel)
+  top:SetPoint("TOPLEFT"); top:SetPoint("BOTTOMRIGHT", strip, "TOPRIGHT")
+  HB.Nine9(top, "ChatPanelTop", 22, 0.0486, 0.145, "BACKGROUND")
+  local function Fit()
+    local w = panel:GetWidth()
+    if w <= 0 then return end
+    local h = w * 111 / 1028
+    strip:SetHeight(h); l:SetWidth(h * 50 / 111); r:SetWidth(h * 50 / 111)
+    if ChatFrame1EditBox then
+      ChatFrame1EditBox:ClearAllPoints()
+      ChatFrame1EditBox:SetPoint("TOPLEFT", strip, "TOPLEFT", h * 50 / 111, -h * 25 / 111)
+      ChatFrame1EditBox:SetPoint("BOTTOMRIGHT", strip, "BOTTOMRIGHT", -h * 50 / 111, h * 36 / 111)
+    end
+  end
+  panel:SetScript("OnSizeChanged", Fit)
+  Fit(); HB.After(1, Fit)
   -- windows opened later (whispers, new tabs) get the same treatment
   for _, fn in ipairs({ "FCF_OpenTemporaryWindow", "FCF_OpenNewWindow" }) do
     if _G[fn] then hooksecurefunc(fn, function() for i = 1, NUM_CHAT_WINDOWS or 10 do pcall(Clear, i) end; Tabs() end) end
   end
   for _, fn in ipairs({ "FCF_Tab_OnClick", "FCF_DockUpdate", "FCF_SelectDockFrame" }) do
     if _G[fn] then hooksecurefunc(fn, Tabs) end
-  end
-  if ChatFrame1EditBox then
-    ChatFrame1EditBox:ClearAllPoints()
-    ChatFrame1EditBox:SetPoint("TOPLEFT", chat, "BOTTOMLEFT", -6, -4)
-    ChatFrame1EditBox:SetPoint("TOPRIGHT", chat, "BOTTOMRIGHT", 6, -4)
-    ChatFrame1EditBox:SetHeight(30)
   end
 end)

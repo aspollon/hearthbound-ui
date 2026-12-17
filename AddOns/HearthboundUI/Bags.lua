@@ -1,12 +1,13 @@
 -- Bags in the kit's leather satchel: the satchel behind the item slots, each slot in its own wooden socket.
--- Satchel picture 714 x 866: inner panel x 125-587, y 137-775. Slot picture 384 x 386: opening 61-322.
+-- Satchel picture 714 x 866: inner panel x 125-587, y 137-775. 
 local HB = HearthboundUI
 
 local function Slot(btn)
   if not btn or btn.hbSlot then return end
   local s = btn:CreateTexture(nil, "BACKGROUND", nil, -7)
   s:SetTexture(HB.MEDIA .. "Slot")
-  s:SetPoint("CENTER"); s:SetSize(btn:GetWidth() * 384 / 261, btn:GetHeight() * 386 / 261)
+  -- slots stand 41 apart for 37-wide buttons: the socket fills that pitch, its rim shows around the icon
+  s:SetPoint("CENTER"); s:SetSize(btn:GetWidth() * 1.16, btn:GetHeight() * 1.16)
   btn.hbSlot = s
   local n = btn:GetNormalTexture(); if n then n:SetAlpha(0) end
 end

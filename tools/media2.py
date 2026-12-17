@@ -7,7 +7,8 @@ import blp
 from kitmap import crisp
 SRC = '/home/claude/kit2/named/'; OUT = '/home/claude/hbui/Media/'
 uv = {}
-def load(n): return Image.open(SRC + n + '.png').convert('RGBA')
+from harmonize import harmonize
+def load(n): return harmonize(Image.open(SRC + n + '.png'))
 def put(im, name, size, key=True):
     # into a power-of-two canvas, centred and kept in shape; the used box is the uv of the named picture
     W, H = size; s = min(W / im.width, H / im.height)
@@ -61,4 +62,26 @@ mid = r.crop((0, 42, r.width, 58))
 bot = r.crop((0, 58, r.width, r.height)).resize((r.width, 20), Image.LANCZOS)
 rail = Image.new('RGBA', (r.width, 57)); rail.alpha_composite(top, (0, 0)); rail.alpha_composite(mid, (0, 21)); rail.alpha_composite(bot, (0, 37))
 put(rail, 'NameplateRail', (512, 32))
+open('/home/claude/kit2/uv2.txt', 'w').write('\n'.join('  %s = { %s },' % (k, ', '.join('%.6g' % v for v in t)) for k, t in sorted(uv.items())))
+# ---- alternatives of part 3: these replace pieces of the first kit
+# chat tabs: dark plaque for the others, the lighter glowing one for the selected tab
+put(load('tab_dark'), 'ChatTab', (128, 64)); put(load('tab_light'), 'ChatTabOn', (128, 64))
+# minimap ring, centred on its opening (picture 882 x 894, centre 440,447, opening radius 337)
+mr = load('minimap_ring2'); s = 256 / 447
+c = Image.new('RGBA', (512, 512)); r = mr.resize((round(mr.width * s), round(mr.height * s)), Image.LANCZOS)
+c.alpha_composite(r, (round(256 - 440 * s), round(256 - 447 * s))); blp.write(crisp(c), OUT + 'MinimapRing.blp')
+# action board: strapped ends kept, the plain middle mirrored tile by tile to the bar's length
+ab = load('action_board2'); H2 = 128; s = H2 / ab.height; ab = ab.resize((round(ab.width * s), H2), Image.LANCZOS)
+cap = round(220 * s); mid = ab.crop((cap, 0, ab.width - cap, H2)); W2 = 1792
+board = Image.new('RGBA', (W2, H2)); board.alpha_composite(ab.crop((0, 0, cap, H2)), (0, 0))
+board.alpha_composite(ab.crop((ab.width - cap, 0, ab.width, H2)), (W2 - cap, 0))
+x, flip = cap, False
+while x < W2 - cap:
+    t = mid.transpose(Image.FLIP_LEFT_RIGHT) if flip else mid; w = min(t.width, W2 - cap - x)
+    board.alpha_composite(t.crop((0, 0, w, H2)), (x, 0)); x += w; flip = not flip
+put(board, 'ActionBoardWide', (2048, 256))
+# chat board: the panel (rows 0-344 of 441) in nine pieces, the input strip below it in three
+cp = load('chat_panel')
+put(cp.crop((0, 0, cp.width, 344)), 'ChatPanelTop', (1024, 512))
+put(cp.crop((0, 330, cp.width, cp.height)), 'ChatPanelBottom', (1024, 128))
 open('/home/claude/kit2/uv2.txt', 'w').write('\n'.join('  %s = { %s },' % (k, ', '.join('%.6g' % v for v in t)) for k, t in sorted(uv.items())))

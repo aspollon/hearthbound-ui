@@ -20,9 +20,8 @@ HB.Module("ActionBars", function()
   local right = MainMenuBarBackpackButton or ActionButton12
   board:SetPoint("LEFT", ActionButton1, "LEFT", -h * 0.8, 0)
   board:SetPoint("RIGHT", right, "RIGHT", h * 0.8, 0)
-  -- 1792 x 128 board picture: its height follows the width so the straps keep their shape
-  board:SetScript("OnSizeChanged", function(self, w) self:SetHeight(math.max(h * 1.6, w / 14)) end)
-  board:SetHeight(h * 2)
+  -- a band of 13 above and below the buttons: room for the experience rail, and the board ends near the screen edge
+  board:SetHeight(h * 1.75)
   local t = HB.Tex(board, "ActionBoardWide", "BACKGROUND", "ActionBoardWide")
   t:SetAllPoints(board)
 end)

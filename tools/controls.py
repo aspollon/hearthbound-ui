@@ -4,7 +4,9 @@
 import numpy as np
 from PIL import Image, ImageEnhance, ImageOps
 N = '/home/claude/kit2/named/'
-def load(n): return Image.open(N + n + '.png').convert('RGBA')
+import sys; sys.path.insert(0, '/home/claude/kit2/tools')
+from harmonize import harmonize
+def load(n): return harmonize(Image.open(N + n + '.png'))
 def fit(part, box, size=(32, 32)):
     c = Image.new('RGBA', size); x0, y0, x1, y1 = box
     c.alpha_composite(part.resize((x1 - x0, y1 - y0), Image.LANCZOS), (x0, y0)); return c
