@@ -312,12 +312,41 @@ HB.Module("Windows", function()
     HB.Kill(MerchantBuyBackItemNameFrame); HB.Kill(MerchantBuyBackItemSlotTexture)
   end
   if not HB.Owned("QuestDialog") then Gossip(); pcall(Rows) end
-  Board(BankFrame, 10)
+  -- kit part 4: each window gets its own painted piece; outsets are a first fit, tuned in game
+  local PICS = {
+    { "BankFrame", "BankWindow", 12, 14, 12, 40 },
+    { "GameMenuFrame", "GameMenuPost", 24, 70, 24, 20 },
+    { "FriendsFrame", "RosterWindow", 4, 16, 34, 70 },
+    { "LFDParentFrame", "LFGWindow", 4, 40, 34, 70 },
+    { "PVPParentFrame", "LFGWindow", 4, 40, 34, 70 },
+    { "GroupLootFrame1", "RollTray", 8, 8, 8, 8 }, { "GroupLootFrame2", "RollTray", 8, 8, 8, 8 },
+    { "GroupLootFrame3", "RollTray", 8, 8, 8, 8 }, { "GroupLootFrame4", "RollTray", 8, 8, 8, 8 },
+    { "DressUpFrame", "PlainWindow", 4, 12, 34, 70 }, { "TabardFrame", "PlainWindow", 4, 12, 34, 70 },
+    { "ItemTextFrame", "PlainWindow", 4, 12, 34, 70 }, { "PetitionFrame", "PlainWindow", 4, 12, 34, 70 },
+    { "GuildRegistrarFrame", "PlainWindow", 4, 12, 34, 70 },
+    -- load on demand
+    { "AuctionFrame", "AuctionWindow", 10, 30, 10, 20, "Blizzard_AuctionUI" },
+    { "ClassTrainerFrame", "TrainerWindow", 4, 60, 34, 70, "Blizzard_TrainerUI" },
+    { "PlayerTalentFrame", "TalentWindow", 6, 30, 34, 70, "Blizzard_TalentUI" },
+    { "AchievementFrame", "AchievementWindow", 14, 50, 14, 14, "Blizzard_AchievementUI" },
+    { "InspectFrame", "PlainWindow", 4, 12, 34, 70, "Blizzard_InspectUI" },
+  }
+  local function Pic(e)
+    local f = _G[e[1]]
+    if not f or f.hbArt or f.hbBoard then return end
+    Strip(f, 0)
+    local art = CreateFrame("Frame", nil, f)
+    art:SetFrameLevel(math.max(0, f:GetFrameLevel() - 1))
+    art:SetPoint("TOPLEFT", f, "TOPLEFT", -e[3], e[4])
+    art:SetPoint("BOTTOMRIGHT", f, "BOTTOMRIGHT", e[5], -e[6])
+    HB.Art(art, e[2], "BACKGROUND"):SetAllPoints(art)
+    f.hbArt = art
+  end
+  for _, e in ipairs(PICS) do pcall(Pic, e) end
   local ev = CreateFrame("Frame")
   ev:RegisterEvent("ADDON_LOADED")
   ev:SetScript("OnEvent", function(_, _, name)
-    if name == "Blizzard_AuctionUI" then pcall(Board, AuctionFrame, 10) end
+    for _, e in ipairs(PICS) do if e[7] == name then pcall(Pic, e) end end
   end)
-  if AuctionFrame then pcall(Board, AuctionFrame, 10) end
   Popups()
 end)
