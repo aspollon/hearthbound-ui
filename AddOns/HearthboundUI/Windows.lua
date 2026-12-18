@@ -198,15 +198,17 @@ end
 HB.Module("Windows", function()
   -- insets worked out so each picture's inner panel covers where the stock window puts its text and buttons:
   -- the quest text from x 19, the merchant's items from x 11 (moved to 80, clear of the stall's posts; the stall reaches 46 past the frame's right edge so it is not cut off at the screen's left), loot names
-  Skin(LootFrame, "LootWindow", { 2, 2, 40, 6 })
-  Skin(QuestFrame, "QuestWindow", { -23, 12, -1, 20 }, { "ui-questdetails", "ui-questgreeting", "ui-questframe-" })
-  Skin(MerchantFrame, "MerchantWindow", { 0, -50, -46, 25 })
-  if MerchantItem1 then
+  if not HB.Owned("Loot") then Skin(LootFrame, "LootWindow", { 2, 2, 40, 6 }) end
+  if not HB.Owned("QuestDialog") then
+    Skin(QuestFrame, "QuestWindow", { -23, 12, -1, 20 }, { "ui-questdetails", "ui-questgreeting", "ui-questframe-" })
+  end
+  if not HB.Owned("Merchant") then Skin(MerchantFrame, "MerchantWindow", { 0, -50, -46, 25 }) end
+  if MerchantItem1 and MerchantFrame.hbArt then
     local p, rel, rp, x, y = MerchantItem1:GetPoint(1)
     if p then MerchantItem1:SetPoint(p, rel, rp, (x or 0) + 56, y) end
   end
   -- the dark name bars ran past the stall's right post: the names stand on the wood, the columns closer together
-  for i = 1, MERCHANT_ITEMS_PER_PAGE or 10 do
+  for i = 1, MerchantFrame.hbArt and (MERCHANT_ITEMS_PER_PAGE or 10) or 0 do
     HB.Kill(_G["MerchantItem" .. i .. "NameFrame"])
     HB.Kill(_G["MerchantItem" .. i .. "SlotTexture"])
     if i % 2 == 0 and _G["MerchantItem" .. i] then
@@ -303,8 +305,7 @@ HB.Module("Windows", function()
     end
     HB.Kill(MerchantBuyBackItemNameFrame); HB.Kill(MerchantBuyBackItemSlotTexture)
   end
-  Gossip()
-  pcall(Rows)
+  if not HB.Owned("QuestDialog") then Gossip(); pcall(Rows) end
   Board(BankFrame, 10)
   local ev = CreateFrame("Frame")
   ev:RegisterEvent("ADDON_LOADED")

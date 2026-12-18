@@ -137,12 +137,57 @@ function HB.KillRegions(frame, keep)
   end
 end
 
+-- Other UI add-ons that rebuild the same parts. Two add-ons placing and dressing one frame fight over it (a bar
+-- that jumps, old edges showing through): where another add-on owns a part, Hearthbound leaves it alone.
+-- DragonUI: each of its modules can be switched off in its options, so ownership is read per module.
+local function DragonOwns(...)
+  local d = _G.DragonUI
+  if not (d and d.IsModuleEnabled) then return false end
+  for i = 1, select("#", ...) do
+    local ok, on = pcall(d.IsModuleEnabled, d, (select(i, ...)))
+    if ok and on then return true end
+  end
+  return false
+end
+-- part of Hearthbound -> what owns it elsewhere
+local OWNERS = {
+  ActionBars = function() return DragonOwns("mainbars") end,
+  Bars = function() return DragonOwns("mainbars", "micromenu") end,
+  UnitFrames = function() return DragonOwns("unitframe_layers") or _G.DragonUI ~= nil end,
+  Party = function() return _G.DragonUI ~= nil end,
+  CastBar = function() return _G.DragonUI ~= nil end,
+  Auras = function() return DragonOwns("buffs", "auraborders") end,
+  Minimap = function() return DragonOwns("minimap") end,
+  MinimapButtons = function() return DragonOwns("minimap") end,
+  Tooltip = function() return DragonOwns("tooltip") end,
+  Nameplates = function() return DragonOwns("nameplates") end,
+  Bags = function() return DragonOwns("bagster", "bags_skin") end,
+  Chat = function() return DragonOwns("chatmods") end,
+  -- single windows inside the Windows module
+  Merchant = function() return DragonOwns("merchant") end,
+  QuestDialog = function() return DragonOwns("questdialog") end,
+  Loot = function() return DragonOwns("loot_skin") end,
+}
+function HB.Owned(part)
+  local f = OWNERS[part]
+  return f and f() or false
+end
+
 local boot = CreateFrame("Frame")
 boot:RegisterEvent("PLAYER_LOGIN")
 boot:SetScript("OnEvent", function()
   HearthboundUIDB = HearthboundUIDB or {}
+  local left = {}
   for _, m in ipairs(HB.modules) do
-    local ok, err = pcall(m.Init)
+    if HB.Owned(m.name) then left[#left + 1] = m.name end
+  end
+  if #left > 0 and not HearthboundUIDB.quietOwners then
+    DEFAULT_CHAT_FRAME:AddMessage("|cffd8a24aHearthbound UI:|r another UI add-on (DragonUI) already styles " ..
+      table.concat(left, ", ") .. "; Hearthbound leaves those to it.")
+  end
+  for _, m in ipairs(HB.modules) do
+    local ok, err = true, nil
+    if not HB.Owned(m.name) then ok, err = pcall(m.Init) end
     if not ok then DEFAULT_CHAT_FRAME:AddMessage("|cffd8a24aHearthbound UI:|r " .. m.name .. ": " .. tostring(err)) end
   end
 end)
