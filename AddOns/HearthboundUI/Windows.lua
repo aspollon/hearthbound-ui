@@ -88,7 +88,15 @@ local function Place(f)
   if f:IsProtected() and InCombatLockdown() then return end
   f:ClearAllPoints()
   local p = f.hbUserPos
-  if p then f:SetPoint(p[1], UIParent, p[2], p[3], p[4]) else f:SetPoint("CENTER", UIParent, "CENTER", 0, 30) end
+  if p then f:SetPoint(p[1], UIParent, p[2], p[3], p[4]); return end
+  f:SetPoint("CENTER", UIParent, "CENTER", 0, 30)
+  -- the painted piece stands out unevenly (a lid on top, a shelf below): centre the piece, not the bare window
+  local a = f.hbArt
+  if a and a:GetTop() and f:GetTop() then
+    local dx = ((f:GetLeft() - a:GetLeft()) - (a:GetRight() - f:GetRight())) / 2
+    local dy = ((a:GetTop() - f:GetTop()) - (f:GetBottom() - a:GetBottom())) / 2
+    f:ClearAllPoints(); f:SetPoint("CENTER", UIParent, "CENTER", dx, 30 - dy)
+  end
 end
 local function Centre()
   for _, n in ipairs(Names()) do pcall(Place, _G[n]) end
@@ -348,7 +356,103 @@ HB.Module("Windows", function()
     art:ClearAllPoints()
     art:SetPoint("TOPLEFT", f, "TOPLEFT", c[1] - i[1] * aw, -c[2] + i[2] * ah)
     art:SetSize(aw, ah)
+    if TIDY[e[1]] then pcall(TIDY[e[1]], f, art, aw, ah) end
   end
+  -- a row of controls moved as one so it sits centred under `on`; only members anchored outside the row move
+  local function CentreRow(list, on)
+    local l, r, set = math.huge, -math.huge, {}
+    for _, b in ipairs(list) do if b and b:IsShown() then set[b] = true end end
+    for b in pairs(set) do
+      if b:GetLeft() then l = math.min(l, b:GetLeft()); r = math.max(r, b:GetRight()) end
+      for _, g in ipairs({ b:GetRegions() }) do
+        if g:GetObjectType() == "FontString" and g:IsShown() and g:GetLeft() and (g:GetText() or "") ~= "" then
+          l = math.min(l, g:GetLeft()); r = math.max(r, g:GetRight())
+        end
+      end
+    end
+    if l == math.huge or not on:GetCenter() then return end
+    local d = on:GetCenter() - (l + r) / 2
+    if math.abs(d) < 1 then return end
+    for b in pairs(set) do
+      local pt, rel, rp, x, y = b:GetPoint(1)
+      if pt and not set[rel] then b:SetPoint(pt, rel, rp, (x or 0) + d, y or 0) end
+    end
+  end
+  -- buttons in one centred row, left to right, at the height the first one had
+  local function Row(on, list, gap)
+    local shown, w = {}, 0
+    for _, b in ipairs(list) do if b and b:IsShown() then shown[#shown + 1] = b; w = w + b:GetWidth() end end
+    if #shown == 0 or not shown[1]:GetBottom() or not on:GetBottom() then return end
+    local y = list[#list]:GetBottom() - on:GetBottom()
+    w = w + gap * (#shown - 1)
+    for i, b in ipairs(shown) do
+      b:ClearAllPoints()
+      if i == 1 then b:SetPoint("BOTTOMLEFT", on, "BOTTOM", -w / 2, y)
+      else b:SetPoint("LEFT", shown[i - 1], "RIGHT", gap, 0) end
+    end
+  end
+  local function Rows(row, on) -- the buttons of `on` sitting level with `row`
+    local out, y = {}, select(2, row:GetCenter())
+    for _, c in ipairs({ on:GetChildren() }) do
+      local cy = c:IsShown() and c:GetObjectType() == "Button" and select(2, c:GetCenter())
+      if cy and y and math.abs(cy - y) < 14 then out[#out + 1] = c end
+    end
+    return out
+  end
+  local TIDY = {}
+  TIDY.BankFrame = function(f, art, aw, ah)
+    -- the banker's name and "Item Slots" go; gold and the purchase button sit in the plaque, the cost centred
+    for _, g in ipairs({ f:GetRegions() }) do
+      local t = g:GetObjectType() == "FontString" and g:GetText()
+      if t and (t == (UnitName("npc") or "") or t == ITEMSLOTTEXT or g == BankFrameTitleText) then HB.Kill(g) end
+    end
+    local plaque = f.hbPlaque or CreateFrame("Frame", nil, art)
+    f.hbPlaque = plaque
+    plaque:ClearAllPoints(); plaque:SetSize(aw * 0.6, ah * 0.09)
+    plaque:SetPoint("CENTER", art, "TOPLEFT", aw * 0.5, -ah * 0.885)
+    local buy, gold = BankFramePurchaseButton, BankFrameMoneyFrame
+    if gold then
+      gold:ClearAllPoints()
+      if buy and buy:IsVisible() then
+        gold:SetPoint("RIGHT", plaque, "CENTER", -8, 0)
+        buy:ClearAllPoints(); buy:SetPoint("LEFT", plaque, "CENTER", 8, 0)
+      else
+        gold:SetPoint("CENTER", plaque, "CENTER", (gold:GetWidth() or 0) / 2 - 6, 0)
+      end
+    end
+    local info = BankFramePurchaseInfo
+    if info then
+      for _, g in ipairs({ info:GetRegions() }) do
+        if g:GetObjectType() == "FontString" and (g:GetText() or ""):find("?", 1, true) then
+          g:ClearAllPoints(); g:SetPoint("TOP", info, "TOP", 0, 0); g:SetJustifyH("CENTER")
+        end
+      end
+      local cost = BankFrameDetailMoneyFrame
+      local label
+      for _, g in ipairs({ info:GetRegions() }) do
+        if g:GetObjectType() == "FontString" and not (g:GetText() or ""):find("?", 1, true) and (g:GetText() or "") ~= "" then label = g end
+      end
+      if cost and label then
+        local w = label:GetStringWidth() + 6 + (cost:GetWidth() or 0)
+        label:ClearAllPoints(); label:SetPoint("LEFT", info, "TOP", -w / 2, -34)
+        cost:ClearAllPoints(); cost:SetPoint("LEFT", label, "RIGHT", 6, 0)
+      end
+    end
+  end
+  TIDY.MailFrame = function(f)
+    HB.After(0, function()
+      if InboxPrevPageButton then CentreRow(Rows(InboxPrevPageButton, InboxFrame or f), f) end
+      CentreRow({ MailFrameTab1, MailFrameTab2 }, f)
+    end)
+  end
+  TIDY.OpenMailFrame = function(f)
+    -- the coloured stationery goes: the letter is the paper now, with dark ink on it
+    HB.Kill(OpenStationeryBackgroundLeft); HB.Kill(OpenStationeryBackgroundRight)
+    if OpenMailBodyText then OpenMailBodyText:SetTextColor(0.20, 0.12, 0.05) end
+    -- Report Spam joins Reply, Delete and Close in one centred row
+    Row(f, { OpenMailReportSpamButton, OpenMailReplyButton, OpenMailDeleteButton, OpenMailCancelButton }, 4)
+  end
+
   local function Pic(e)
     local f = _G[e[1]]
     if not f or f.hbArt or f.hbBoard then return end
@@ -362,10 +466,14 @@ HB.Module("Windows", function()
   end
   for _, e in ipairs(PICS) do pcall(Pic, e) end
   if OpenMailFrame then OpenMailFrame:HookScript("OnShow", function(self) pcall(Place, self) end) end
+  -- the game refills these on every change: tidy again afterwards
+  if UpdateBagSlotStatus then hooksecurefunc("UpdateBagSlotStatus", function() pcall(Lay, BankFrame) end) end
+  if OpenMail_Update then hooksecurefunc("OpenMail_Update", function() pcall(Lay, OpenMailFrame) end) end
+  if InboxFrame_Update then hooksecurefunc("InboxFrame_Update", function() pcall(Lay, MailFrame) end) end
   local ev = CreateFrame("Frame")
   ev:RegisterEvent("ADDON_LOADED")
   ev:SetScript("OnEvent", function(_, _, name)
-    for _, e in ipairs(PICS) do if e[7] == name then pcall(Pic, e) end end
+    for _, e in ipairs(PICS) do if e[4] == name then pcall(Pic, e) end end
   end)
   Popups()
 end)
