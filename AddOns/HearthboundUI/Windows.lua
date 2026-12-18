@@ -346,6 +346,7 @@ HB.Module("Windows", function()
     { "AchievementFrame", "AchievementWindow", { 0, 0, 0, 0 }, "Blizzard_AchievementUI" },
     { "InspectFrame", "PlainWindow", STD, "Blizzard_InspectUI" },
   }
+  local TIDY = {}
   local function Lay(f)
     local e, art = f.hbPic, f.hbArt
     local w, h = f:GetWidth(), f:GetHeight()
@@ -356,7 +357,10 @@ HB.Module("Windows", function()
     art:ClearAllPoints()
     art:SetPoint("TOPLEFT", f, "TOPLEFT", c[1] - i[1] * aw, -c[2] + i[2] * ah)
     art:SetSize(aw, ah)
-    if TIDY[e[1]] then pcall(TIDY[e[1]], f, art, aw, ah) end
+    if TIDY[e[1]] then
+      local ok, err = pcall(TIDY[e[1]], f, art, aw, ah)
+      if not ok and not f.hbErr then f.hbErr = true; print("|cffff8800Hearthbound|r " .. e[1] .. ": " .. tostring(err)) end
+    end
   end
   -- a row of controls moved as one so it sits centred under `on`; only members anchored outside the row move
   local function CentreRow(list, on)
@@ -399,7 +403,6 @@ HB.Module("Windows", function()
     end
     return out
   end
-  local TIDY = {}
   TIDY.BankFrame = function(f, art, aw, ah)
     -- the banker's name and "Item Slots" go; gold and the purchase button sit in the plaque, the cost centred
     for _, g in ipairs({ f:GetRegions() }) do
@@ -439,10 +442,31 @@ HB.Module("Windows", function()
       end
     end
   end
+  -- buttons in a centred row around a point of the painted piece
+  local function RowAt(list, art, fx, fy, gap)
+    local shown, w = {}, 0
+    for _, b in ipairs(list) do if b and b:IsShown() then shown[#shown + 1] = b; w = w + b:GetWidth() end end
+    w = w + gap * math.max(0, #shown - 1)
+    for i, b in ipairs(shown) do
+      b:ClearAllPoints()
+      if i == 1 then b:SetPoint("LEFT", art, "TOPLEFT", art:GetWidth() * fx - w / 2, -art:GetHeight() * fy)
+      else b:SetPoint("LEFT", shown[i - 1], "RIGHT", gap, 0) end
+    end
+  end
+  TIDY.AuctionFrame = function(f, art)
+    -- Browse / Bids / Auctions in the name plaque on top; the action buttons stand on the shelf
+    RowAt({ AuctionFrameTab1, AuctionFrameTab2, AuctionFrameTab3 }, art, 0.5, 0.115, 6)
+    RowAt({ BrowseBidButton, BrowseBuyoutButton, BrowseCloseButton }, art, 0.5, 0.805, 6)
+    RowAt({ BidBidButton, BidBuyoutButton, BidCloseButton }, art, 0.5, 0.805, 6)
+    RowAt({ AuctionsCreateAuctionButton, AuctionsCancelAuctionButton, AuctionsCloseButton }, art, 0.5, 0.805, 6)
+  end
   TIDY.MailFrame = function(f)
     HB.After(0, function()
-      if InboxPrevPageButton then CentreRow(Rows(InboxPrevPageButton, InboxFrame or f), f) end
-      CentreRow({ MailFrameTab1, MailFrameTab2 }, f)
+      local ok, err = pcall(function()
+        if InboxPrevPageButton then CentreRow(Rows(InboxPrevPageButton, InboxFrame or f), f) end
+        CentreRow({ MailFrameTab1, MailFrameTab2 }, f)
+      end)
+      if not ok then print("|cffff8800Hearthbound|r mail rows: " .. tostring(err)) end
     end)
   end
   TIDY.OpenMailFrame = function(f)
@@ -474,6 +498,9 @@ HB.Module("Windows", function()
   ev:RegisterEvent("ADDON_LOADED")
   ev:SetScript("OnEvent", function(_, _, name)
     for _, e in ipairs(PICS) do if e[4] == name then pcall(Pic, e) end end
+    if name == "Blizzard_AuctionUI" and AuctionFrameTab_OnClick then
+      hooksecurefunc("AuctionFrameTab_OnClick", function() pcall(Lay, AuctionFrame) end)
+    end
   end)
   Popups()
 end)
