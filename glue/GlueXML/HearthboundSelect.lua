@@ -63,6 +63,26 @@ local STOCK = { ["Human"] = "Human", ["Dwarf"] = "Dwarf", ["Gnome"] = "Gnome", [
   ["Draenei"] = "Draenei" }
 local FILE = { ["Human"] = "HUMAN", ["Dwarf"] = "DWARF", ["Gnome"] = "GNOME", ["Night Elf"] = "NIGHTELF", ["Orc"] = "ORC",
   ["Tauren"] = "TAUREN", ["Troll"] = "TROLL", ["Undead"] = "SCOURGE", ["Blood Elf"] = "BLOODELF", ["Draenei"] = "DRAENEI" }
+CUSTOM_RACE_ICONS = CUSTOM_RACE_ICONS or {
+  ZandalariTroll = "Interface\\Icons\\achievement_alliedrace_zandalaritroll",
+  KulTiran = "Interface\\Icons\\achievement_alliedrace_kultiranhuman",
+  Vulpera = "Interface\\Icons\\achievement_alliedrace_vulpera",
+  VulperaEsteria = "Interface\\Icons\\achievement_alliedrace_vulpera",
+  Pandaren = "Interface\\Icons\\achievement_character_pandaren_female",
+  FelOrc = "Interface\\Icons\\achievement_boss_hellfire_felorccouncil",
+  Broken = "Interface\\Icons\\achievement_boss_triumvirate_voidbrokenbrute",
+  Vrykul = "Interface\\Icons\\inv_misc_head_vrykul",
+  Tuskarr = "Interface\\Icons\\inv_misc_head_tuskarr",
+  Naga = "Interface\\Icons\\achievement_boss_nagazone",
+  Troglodyte = "Interface\\Icons\\inv_misc_head_kobold_01",
+  -- the older round sheet that also has these two: male and female box
+  Goblin = { old = { { 0.625, 0.75, 0.25, 0.5 }, { 0.625, 0.75, 0.75, 1.0 } } },
+  Worgen = { old = { { 0.625, 0.75, 0.0, 0.25 }, { 0.625, 0.75, 0.5, 0.75 } } },
+  -- no picture of their own: the face of the race they are built on
+  HighElf = { "BLOODELF" }, Earthen = { "DWARF" }, DrakkariTroll = { "TROLL" }, ForestTroll = { "TROLL" },
+  IceTroll = { "TROLL" }, LeperTroll = { "TROLL" }, Taunka = { "TAUREN" }, Skeleton = { "SCOURGE" },
+  NorthrendSkeleton = { "SCOURGE" }, ThinHuman = { "HUMAN" }, HumanCultist = { "HUMAN" },
+}
 -- round portraits as the creation screen shows them: the stock races from Blizzard's round race sheet, the added
 -- ones cut to a circle from CoA's own icon
 local function SetRacePortrait(tex, race, sex)
@@ -74,7 +94,21 @@ local function SetRacePortrait(tex, race, sex)
     tex:SetTexCoord(c[1], c[2], c[3], c[4])
     return
   end
+  -- the races of mod-custom-races (ilusixn): its CustomRaces.lua keeps their pictures in a local table, keyed by the
+  -- race's file name ("Zandalari Troll" -> ZandalariTroll); those without a picture borrow their base race's face
+  local key = race and race:gsub("[%s%-']", "")
+  local extra = key and CUSTOM_RACE_ICONS[key]
+  if type(extra) == "table" and extra.old then
+    local c = extra.old[gender == "FEMALE" and 2 or 1]
+    tex:SetTexture("Interface\\Glues\\CharacterCreate\\UI-CHARACTERCREATE-RACESROUND")
+    tex:SetTexCoord(c[1], c[2], c[3], c[4]); return
+  elseif type(extra) == "table" then
+    tex:SetTexture("Interface\\Glues\\CharacterCreate\\UI-CharacterCreate-Races_Round")
+    local c = RACE_ICON_TCOORDS and RACE_ICON_TCOORDS[extra[1] .. "_" .. gender]
+    if c then tex:SetTexCoord(c[1], c[2], c[3], c[4]); return end
+  end
   local icon = race and CHAR_CREATE_EXTRA_RACE_ICONS and CHAR_CREATE_EXTRA_RACE_ICONS[race]
+  if not icon and type(extra) == "string" then icon = extra end
   if not icon and file then icon = "Interface\\Icons\\Achievement_Character_" .. (STOCK[race] or "Human") .. "_" .. (gender == "FEMALE" and "Female" or "Male") end
   icon = icon or "Interface\\Icons\\INV_Misc_QuestionMark"
   if SetPortraitToTexture then
