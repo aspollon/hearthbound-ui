@@ -26,6 +26,25 @@ HB.UV = {
   Tooltip = { 0, 1, 0.21875, 0.78125 },
   XPBar = { 0, 1, 0.1875, 0.804688 },
 }
+for k, v in pairs({
+  Micro_KeyRing = { 0, 1.000000, 0, 1.000000 },
+  Micro_Ascension = { 0, 1.000000, 0, 1.000000 },
+  Micro_Trials = { 0, 1.000000, 0, 1.000000 },
+  Micro_Neighborhood = { 0, 1.000000, 0, 1.000000 },
+  MailWindow = { 0, 0.902344, 0, 1.000000 },
+  BankWindow = { 0, 0.871094, 0, 0.917969 },
+  LetterSheet = { 0, 0.968750, 0, 0.808594 },
+  TrainerWindow = { 0, 0.757812, 0, 0.933594 },
+  TaxiFrame = { 0, 0.519531, 0, 0.914062 },
+  AuctionWindow = { 0, 0.564453, 0, 0.902344 },
+  GameMenuPost = { 0, 0.968750, 0, 0.910156 },
+  LFGWindow = { 0, 0.726562, 0, 0.863281 },
+  RosterWindow = { 0, 0.730469, 0, 0.843750 },
+  TalentWindow = { 0, 0.527344, 0, 0.820312 },
+  AchievementWindow = { 0, 0.984375, 0, 0.757812 },
+  PlainWindow = { 0, 0.960938, 0, 0.695312 },
+  RollTray = { 0, 0.960938, 0, 0.605469 },
+}) do HB.UV[k] = v end
 HB.modules = {}
 
 function HB.Tex(parent, file, layer, uvKey)

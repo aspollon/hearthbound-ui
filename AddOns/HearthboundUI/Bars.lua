@@ -34,9 +34,21 @@ end
 -- buttons other add-ons (CoA among them) put in the menu row: their own picture on a plain wooden tile
 -- their pictures are stock micro-button tabs (32x64, emblem in x 6-26, y 31-56): the emblem alone goes on the tile
 local EMBLEM = { 0.17, 0.83, 0.47, 0.89 }
+-- CoA's and Hearth & Home's own buttons have painted Hearthbound tiles, found by their picture's name
+local OWN = { { "ascension", "Micro_Ascension" }, { "trial", "Micro_Trials" }, { "challenge", "Micro_Trials" },
+              { "neighborhood", "Micro_Neighborhood" }, { "housing", "Micro_Neighborhood" } }
 local function Extra(btn)
   if btn.hbTile then return end
   btn.hbTile = true
+  local n = btn:GetNormalTexture()
+  local file = ((n and n:GetTexture()) or "") .. " " .. (btn:GetName() or "")
+  file = file:lower()
+  for _, o in ipairs(OWN) do
+    if file:find(o[1], 1, true) then
+      local ok = pcall(Tile, btn, o[2])
+      if ok then return end
+    end
+  end
   local w = btn:GetWidth() + 2
   local base = btn:CreateTexture(nil, "BACKGROUND")
   base:SetTexture(HB.MEDIA .. "Slot"); base:SetPoint("BOTTOM", btn, "BOTTOM", 0, 1); base:SetSize(w, w)
@@ -123,12 +135,10 @@ local function BagBar()
       if last then kr:ClearAllPoints(); kr:SetPoint("BOTTOMLEFT", last, "BOTTOMRIGHT", 2, 1) end
     end
     Place(); HB.After(2, Place)
-    local base = kr:CreateTexture(nil, "BACKGROUND")
-    base:SetTexture(HB.MEDIA .. "Slot"); base:SetAllPoints(kr)
-    -- the game's key-ring picture, cut free of its black ground
+    -- the painted key-ring tile of the kit
     local key = kr:CreateTexture(nil, "ARTWORK")
-    key:SetTexture(HB.MEDIA .. "KeyRing")
-    key:SetPoint("CENTER"); key:SetSize(side * 0.78, side * 0.78)
+    key:SetTexture(HB.MEDIA .. "Micro_KeyRing")
+    key:SetAllPoints(kr)
     kr:SetHighlightTexture(HB.MEDIA .. "SlotHighlight")
     kr:GetHighlightTexture():SetAllPoints(kr); kr:GetHighlightTexture():SetBlendMode("ADD"); kr:GetHighlightTexture():SetAlpha(0.35)
     for _, k in ipairs({ "SetNormalTexture", "SetPushedTexture", "SetHighlightTexture" }) do kr[k] = function() end end

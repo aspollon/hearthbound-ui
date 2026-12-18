@@ -203,6 +203,12 @@ HB.Module("Windows", function()
     Skin(QuestFrame, "QuestWindow", { -23, 12, -1, 20 }, { "ui-questdetails", "ui-questgreeting", "ui-questframe-" })
   end
   if not HB.Owned("Merchant") then Skin(MerchantFrame, "MerchantWindow", { 0, -50, -46, 25 }) end
+  -- kit part 4: mailbox post, opened letter, flight-map frame (first fit, to be tuned in game)
+  if not HB.Owned("Mail") then
+    Skin(MailFrame, "MailWindow", { -8, -40, 28, 64 }, { "ui-mailbox", "mailframe" })
+    Skin(OpenMailFrame, "LetterSheet", { -24, 0, 6, 20 }, { "ui-mailbox", "mailframe" })
+  end
+  Skin(TaxiFrame, "TaxiFrame", { -10, -10, 22, 46 }, { "ui-taxiframe" })
   if MerchantItem1 and MerchantFrame.hbArt then
     local p, rel, rp, x, y = MerchantItem1:GetPoint(1)
     if p then MerchantItem1:SetPoint(p, rel, rp, (x or 0) + 56, y) end
