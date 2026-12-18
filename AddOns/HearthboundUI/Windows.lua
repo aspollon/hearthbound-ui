@@ -78,6 +78,12 @@ local function Names()
 end
 local function Place(f)
   if not (f and f.IsShown and f:IsShown()) then return end
+  if f == OpenMailFrame and MailFrame and MailFrame:IsShown() then
+    -- the opened letter lies beside the mailbox, on top of it, not centred behind it
+    f:ClearAllPoints(); f:SetPoint("TOPLEFT", MailFrame, "TOPRIGHT", 40, 0)
+    f:SetFrameStrata("HIGH"); f:Raise()
+    return
+  end
   -- protected panels (the spellbook) can only be moved out of combat
   if f:IsProtected() and InCombatLockdown() then return end
   f:ClearAllPoints()
@@ -203,12 +209,7 @@ HB.Module("Windows", function()
     Skin(QuestFrame, "QuestWindow", { -23, 12, -1, 20 }, { "ui-questdetails", "ui-questgreeting", "ui-questframe-" })
   end
   if not HB.Owned("Merchant") then Skin(MerchantFrame, "MerchantWindow", { 0, -50, -46, 25 }) end
-  -- kit part 4: mailbox post, opened letter, flight-map frame (first fit, to be tuned in game)
-  if not HB.Owned("Mail") then
-    Skin(MailFrame, "MailWindow", { -8, -40, 28, 64 }, { "ui-mailbox", "mailframe" })
-    Skin(OpenMailFrame, "LetterSheet", { -24, 0, 6, 20 }, { "ui-mailbox", "mailframe" })
-  end
-  Skin(TaxiFrame, "TaxiFrame", { -10, -10, 22, 46 }, { "ui-taxiframe" })
+
   if MerchantItem1 and MerchantFrame.hbArt then
     local p, rel, rp, x, y = MerchantItem1:GetPoint(1)
     if p then MerchantItem1:SetPoint(p, rel, rp, (x or 0) + 56, y) end
@@ -312,37 +313,55 @@ HB.Module("Windows", function()
     HB.Kill(MerchantBuyBackItemNameFrame); HB.Kill(MerchantBuyBackItemSlotTexture)
   end
   if not HB.Owned("QuestDialog") then Gossip(); pcall(Rows) end
-  -- kit part 4: each window gets its own painted piece; outsets are a first fit, tuned in game
-  local PICS = {
-    { "BankFrame", "BankWindow", 12, 14, 12, 40 },
-    { "GameMenuFrame", "GameMenuPost", 24, 70, 24, 20 },
-    { "FriendsFrame", "RosterWindow", 4, 16, 34, 70 },
-    { "LFDParentFrame", "LFGWindow", 4, 40, 34, 70 },
-    { "PVPParentFrame", "LFGWindow", 4, 40, 34, 70 },
-    { "GroupLootFrame1", "RollTray", 8, 8, 8, 8 }, { "GroupLootFrame2", "RollTray", 8, 8, 8, 8 },
-    { "GroupLootFrame3", "RollTray", 8, 8, 8, 8 }, { "GroupLootFrame4", "RollTray", 8, 8, 8, 8 },
-    { "DressUpFrame", "PlainWindow", 4, 12, 34, 70 }, { "TabardFrame", "PlainWindow", 4, 12, 34, 70 },
-    { "ItemTextFrame", "PlainWindow", 4, 12, 34, 70 }, { "PetitionFrame", "PlainWindow", 4, 12, 34, 70 },
-    { "GuildRegistrarFrame", "PlainWindow", 4, 12, 34, 70 },
-    -- load on demand
-    { "AuctionFrame", "AuctionWindow", 10, 30, 10, 20, "Blizzard_AuctionUI" },
-    { "ClassTrainerFrame", "TrainerWindow", 4, 60, 34, 70, "Blizzard_TrainerUI" },
-    { "PlayerTalentFrame", "TalentWindow", 6, 30, 34, 70, "Blizzard_TalentUI" },
-    { "AchievementFrame", "AchievementWindow", 14, 50, 14, 14, "Blizzard_AchievementUI" },
-    { "InspectFrame", "PlainWindow", 4, 12, 34, 70, "Blizzard_InspectUI" },
+  -- kit part 4: each window gets its own painted piece. The piece's inner panel (fractions of the picture) is laid
+  -- over the window's visible area (insets from its edges); beams, lids and crowns stand out around it.
+  local STD = { 14, 12, 34, 76 } -- the stock 384x512 panels
+  local IN = {
+    MailWindow = { 0.14, 0.38, 0.86, 0.88 }, LetterSheet = { 0.05, 0.12, 0.95, 0.97 }, BankWindow = { 0.13, 0.27, 0.87, 0.80 },
+    AuctionWindow = { 0.07, 0.17, 0.93, 0.75 }, TrainerWindow = { 0.20, 0.32, 0.80, 0.85 }, TaxiFrame = { 0.11, 0.14, 0.89, 0.88 },
+    GameMenuPost = { 0.12, 0.38, 0.88, 0.90 }, LFGWindow = { 0.17, 0.27, 0.83, 0.87 }, RosterWindow = { 0.12, 0.19, 0.88, 0.83 },
+    TalentWindow = { 0.08, 0.12, 0.92, 0.90 }, AchievementWindow = { 0.12, 0.33, 0.88, 0.86 }, PlainWindow = { 0.10, 0.15, 0.90, 0.85 },
+    RollTray = { 0.10, 0.20, 0.90, 0.80 },
   }
+  local PICS = {
+    { "MailFrame", "MailWindow", STD }, { "OpenMailFrame", "LetterSheet", STD }, { "TaxiFrame", "TaxiFrame", STD },
+    { "BankFrame", "BankWindow", STD }, { "GameMenuFrame", "GameMenuPost", { 0, 0, 0, 0 } },
+    { "FriendsFrame", "RosterWindow", STD }, { "LFDParentFrame", "LFGWindow", STD }, { "PVPParentFrame", "LFGWindow", STD },
+    { "GroupLootFrame1", "RollTray", { 0, 0, 0, 0 } }, { "GroupLootFrame2", "RollTray", { 0, 0, 0, 0 } },
+    { "GroupLootFrame3", "RollTray", { 0, 0, 0, 0 } }, { "GroupLootFrame4", "RollTray", { 0, 0, 0, 0 } },
+    { "DressUpFrame", "PlainWindow", STD }, { "TabardFrame", "PlainWindow", STD }, { "ItemTextFrame", "PlainWindow", STD },
+    { "PetitionFrame", "PlainWindow", STD }, { "GuildRegistrarFrame", "PlainWindow", STD },
+    -- load on demand
+    { "AuctionFrame", "AuctionWindow", { 6, 8, 6, 8 }, "Blizzard_AuctionUI" },
+    { "ClassTrainerFrame", "TrainerWindow", STD, "Blizzard_TrainerUI" },
+    { "PlayerTalentFrame", "TalentWindow", STD, "Blizzard_TalentUI" },
+    { "AchievementFrame", "AchievementWindow", { 0, 0, 0, 0 }, "Blizzard_AchievementUI" },
+    { "InspectFrame", "PlainWindow", STD, "Blizzard_InspectUI" },
+  }
+  local function Lay(f)
+    local e, art = f.hbPic, f.hbArt
+    local w, h = f:GetWidth(), f:GetHeight()
+    if not (e and art) or w < 10 or h < 10 then return end
+    local i, c = IN[e[2]], e[3]
+    local cw, ch = w - c[1] - c[3], h - c[2] - c[4]
+    local aw, ah = cw / (i[3] - i[1]), ch / (i[4] - i[2])
+    art:ClearAllPoints()
+    art:SetPoint("TOPLEFT", f, "TOPLEFT", c[1] - i[1] * aw, -c[2] + i[2] * ah)
+    art:SetSize(aw, ah)
+  end
   local function Pic(e)
     local f = _G[e[1]]
     if not f or f.hbArt or f.hbBoard then return end
     Strip(f, 0)
     local art = CreateFrame("Frame", nil, f)
     art:SetFrameLevel(math.max(0, f:GetFrameLevel() - 1))
-    art:SetPoint("TOPLEFT", f, "TOPLEFT", -e[3], e[4])
-    art:SetPoint("BOTTOMRIGHT", f, "BOTTOMRIGHT", e[5], -e[6])
     HB.Art(art, e[2], "BACKGROUND"):SetAllPoints(art)
-    f.hbArt = art
+    f.hbArt, f.hbPic = art, e
+    Lay(f)
+    f:HookScript("OnShow", Lay); f:HookScript("OnSizeChanged", Lay)
   end
   for _, e in ipairs(PICS) do pcall(Pic, e) end
+  if OpenMailFrame then OpenMailFrame:HookScript("OnShow", function(self) pcall(Place, self) end) end
   local ev = CreateFrame("Frame")
   ev:RegisterEvent("ADDON_LOADED")
   ev:SetScript("OnEvent", function(_, _, name)
