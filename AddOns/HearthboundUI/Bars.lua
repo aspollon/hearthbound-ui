@@ -128,12 +128,11 @@ local function BagBar()
       local first = CharacterBag3Slot or MainMenuBarBackpackButton
       if not first then return end
       kr:ClearAllPoints(); kr:SetPoint("BOTTOMRIGHT", first, "BOTTOMLEFT", -3, 0)
-      -- level with the menu tiles to its left, not with the taller bag slot
+      -- level with the menu tiles to its left: they sit 1 px above the foot of their tall tabs
       local h = HelpMicroButton
-      local _, hy = h and h:GetCenter()
-      local _, ky = kr:GetCenter()
-      if hy and ky then
-        kr:SetPoint("BOTTOMRIGHT", first, "BOTTOMLEFT", -3, hy * h:GetEffectiveScale() / kr:GetEffectiveScale() - ky)
+      local hb, kb = h and h:GetBottom(), kr:GetBottom()
+      if hb and kb then
+        kr:SetPoint("BOTTOMRIGHT", first, "BOTTOMLEFT", -3, hb * h:GetEffectiveScale() / kr:GetEffectiveScale() + 1 - kb)
       end
     end
     Place(); HB.After(2, Place)
