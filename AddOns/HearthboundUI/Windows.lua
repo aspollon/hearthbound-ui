@@ -325,14 +325,14 @@ HB.Module("Windows", function()
   -- over the window's visible area (insets from its edges); beams, lids and crowns stand out around it.
   local STD = { 14, 12, 34, 76 } -- the stock 384x512 panels
   local IN = {
-    MailWindow = { 0.14, 0.38, 0.86, 0.88 }, LetterSheet = { 0.05, 0.12, 0.95, 0.97 }, BankWindow = { 0.13, 0.27, 0.87, 0.80 },
+    MailWindow = { 0.17, 0.38, 0.83, 0.88 }, LetterSheet = { 0.05, 0.12, 0.95, 0.97 }, BankWindow = { 0.13, 0.27, 0.87, 0.80 },
     AuctionWindow = { 0.07, 0.17, 0.93, 0.75 }, TrainerWindow = { 0.20, 0.32, 0.80, 0.85 }, TaxiFrame = { 0.11, 0.14, 0.89, 0.88 },
     GameMenuPost = { 0.12, 0.38, 0.88, 0.90 }, LFGWindow = { 0.17, 0.27, 0.83, 0.87 }, RosterWindow = { 0.12, 0.19, 0.88, 0.83 },
     TalentWindow = { 0.08, 0.12, 0.92, 0.90 }, AchievementWindow = { 0.12, 0.33, 0.88, 0.86 }, PlainWindow = { 0.10, 0.15, 0.90, 0.85 },
     RollTray = { 0.10, 0.20, 0.90, 0.80 },
   }
   local PICS = {
-    { "MailFrame", "MailWindow", STD }, { "OpenMailFrame", "LetterSheet", STD }, { "TaxiFrame", "TaxiFrame", STD },
+    { "MailFrame", "MailWindow", { 16, 12, 24, 76 } }, { "OpenMailFrame", "LetterSheet", STD }, { "TaxiFrame", "TaxiFrame", STD },
     { "BankFrame", "BankWindow", STD }, { "GameMenuFrame", "GameMenuPost", { 0, 0, 0, 0 } },
     { "FriendsFrame", "RosterWindow", STD }, { "LFDParentFrame", "LFGWindow", STD }, { "PVPParentFrame", "LFGWindow", STD },
     { "GroupLootFrame1", "RollTray", { 0, 0, 0, 0 } }, { "GroupLootFrame2", "RollTray", { 0, 0, 0, 0 } },
@@ -340,13 +340,45 @@ HB.Module("Windows", function()
     { "DressUpFrame", "PlainWindow", STD }, { "TabardFrame", "PlainWindow", STD }, { "ItemTextFrame", "PlainWindow", STD },
     { "PetitionFrame", "PlainWindow", STD }, { "GuildRegistrarFrame", "PlainWindow", STD },
     -- load on demand
-    { "AuctionFrame", "AuctionWindow", { 6, 8, 6, 8 }, "Blizzard_AuctionUI" },
     { "ClassTrainerFrame", "TrainerWindow", STD, "Blizzard_TrainerUI" },
     { "PlayerTalentFrame", "TalentWindow", STD, "Blizzard_TalentUI" },
     { "AchievementFrame", "AchievementWindow", { 0, 0, 0, 0 }, "Blizzard_AchievementUI" },
     { "InspectFrame", "PlainWindow", STD, "Blizzard_InspectUI" },
   }
   local TIDY = {}
+  -- light game colours vanish on parchment: each keeps its meaning in a darker ink
+  local function Ink(fs)
+    if not fs or not fs.GetTextColor then return end
+    local r, g, b = fs:GetTextColor()
+    if g > r + 0.15 and g > b then fs:SetTextColor(0.10, 0.42, 0.08)          -- available
+    elseif r > 0.7 and g < 0.4 then fs:SetTextColor(0.62, 0.10, 0.08)         -- not yet
+    elseif r > 0.8 and g > 0.6 and b < 0.3 then fs:SetTextColor(0.45, 0.28, 0.05) -- headings
+    else fs:SetTextColor(0.24, 0.17, 0.10) end                                 -- plain and used
+  end
+  local function Tracks(sf)
+    if not sf then return end
+    for _, g in ipairs({ sf:GetRegions() }) do if g:GetObjectType() == "Texture" then g:SetAlpha(0) end end
+  end
+  function HB.TrainerInk()
+    if not ClassTrainerFrame or ClassTrainerFrame.hbInk then return end
+    ClassTrainerFrame.hbInk = true
+    Tracks(ClassTrainerListScrollFrame); Tracks(ClassTrainerDetailScrollFrame)
+    local function Paint()
+      for _, n in ipairs({ "ClassTrainerGreetingText", "ClassTrainerSkillDescription", "ClassTrainerSkillRequirements",
+                           "ClassTrainerCostLabel", "ClassTrainerSkillName" }) do
+        local fs = _G[n]
+        if fs then fs:SetTextColor(n == "ClassTrainerSkillName" and 0.45 or 0.24, n == "ClassTrainerSkillName" and 0.28 or 0.17,
+                                   n == "ClassTrainerSkillName" and 0.05 or 0.10) end
+      end
+      for i = 1, (CLASS_TRAINER_SKILLS_DISPLAYED or 11) do
+        local b = _G["ClassTrainerSkill" .. i]
+        if b then Ink(b:GetFontString()); Ink(_G["ClassTrainerSkill" .. i .. "SubText"]) end
+      end
+    end
+    if ClassTrainerFrame_Update then hooksecurefunc("ClassTrainerFrame_Update", function() pcall(Paint) end) end
+    if ClassTrainer_SetSelection then hooksecurefunc("ClassTrainer_SetSelection", function() pcall(Paint) end) end
+    pcall(Paint)
+  end
   local function Lay(f)
     local e, art = f.hbPic, f.hbArt
     local w, h = f:GetWidth(), f:GetHeight()
@@ -463,8 +495,9 @@ HB.Module("Windows", function()
   TIDY.MailFrame = function(f)
     HB.After(0, function()
       local ok, err = pcall(function()
-        if InboxPrevPageButton then CentreRow(Rows(InboxPrevPageButton, InboxFrame or f), f) end
-        CentreRow({ MailFrameTab1, MailFrameTab2 }, f)
+        local on = f.hbArt or f
+        if InboxPrevPageButton then CentreRow(Rows(InboxPrevPageButton, InboxFrame or f), on) end
+        CentreRow({ MailFrameTab1, MailFrameTab2 }, on)
       end)
       if not ok then print("|cffff8800Hearthbound|r mail rows: " .. tostring(err)) end
     end)
@@ -498,7 +531,9 @@ HB.Module("Windows", function()
   ev:RegisterEvent("ADDON_LOADED")
   ev:SetScript("OnEvent", function(_, _, name)
     for _, e in ipairs(PICS) do if e[4] == name then pcall(Pic, e) end end
-    if name == "Blizzard_AuctionUI" and AuctionFrameTab_OnClick then
+    if name == "Blizzard_AuctionUI" and AuctionFrame then pcall(Board, AuctionFrame, 10) end
+    if name == "Blizzard_TrainerUI" then pcall(HB.TrainerInk) end
+    if false then
       hooksecurefunc("AuctionFrameTab_OnClick", function() pcall(Lay, AuctionFrame) end)
     end
   end)
