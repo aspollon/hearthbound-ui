@@ -332,7 +332,7 @@ HB.Module("Windows", function()
     RollTray = { 0.10, 0.20, 0.90, 0.80 },
   }
   local PICS = {
-    { "MailFrame", "MailWindow", { 16, 12, 24, 76 } }, { "OpenMailFrame", "LetterSheet", STD }, { "TaxiFrame", "TaxiFrame", STD },
+    { "MailFrame", "MailWindow", { 16, 37, 24, 51 } }, { "OpenMailFrame", "LetterSheet", STD }, { "TaxiFrame", "TaxiFrame", STD },
     { "BankFrame", "BankWindow", STD }, { "GameMenuFrame", "GameMenuPost", { 0, 0, 0, 0 } },
     { "FriendsFrame", "RosterWindow", STD }, { "LFDParentFrame", "LFGWindow", STD }, { "PVPParentFrame", "LFGWindow", STD },
     { "GroupLootFrame1", "RollTray", { 0, 0, 0, 0 } }, { "GroupLootFrame2", "RollTray", { 0, 0, 0, 0 } },
@@ -349,6 +349,7 @@ HB.Module("Windows", function()
   -- light game colours vanish on parchment: each keeps its meaning in a darker ink
   local function Ink(fs)
     if not fs or not fs.GetTextColor then return end
+    fs:SetShadowOffset(0, 0)
     local r, g, b = fs:GetTextColor()
     if g > r + 0.15 and g > b then fs:SetTextColor(0.10, 0.42, 0.08)          -- available
     elseif r > 0.7 and g < 0.4 then fs:SetTextColor(0.62, 0.10, 0.08)         -- not yet
@@ -367,7 +368,7 @@ HB.Module("Windows", function()
       for _, n in ipairs({ "ClassTrainerGreetingText", "ClassTrainerSkillDescription", "ClassTrainerSkillRequirements",
                            "ClassTrainerCostLabel", "ClassTrainerSkillName" }) do
         local fs = _G[n]
-        if fs then fs:SetTextColor(n == "ClassTrainerSkillName" and 0.45 or 0.24, n == "ClassTrainerSkillName" and 0.28 or 0.17,
+        if fs then fs:SetShadowOffset(0, 0); fs:SetTextColor(n == "ClassTrainerSkillName" and 0.45 or 0.24, n == "ClassTrainerSkillName" and 0.28 or 0.17,
                                    n == "ClassTrainerSkillName" and 0.05 or 0.10) end
       end
       for i = 1, (CLASS_TRAINER_SKILLS_DISPLAYED or 11) do
@@ -496,6 +497,15 @@ HB.Module("Windows", function()
     HB.After(0, function()
       local ok, err = pcall(function()
         local on = f.hbArt or f
+        local down = InboxPrevPageButton and Rows(InboxPrevPageButton, InboxFrame or f) or {}
+        down[#down + 1] = MailFrameTab1; down[#down + 1] = MailFrameTab2
+        local set = {}
+        for _, b in ipairs(down) do if b then set[b] = true end end
+        for b in pairs(set) do
+          local pt, rel, rp, x, y = b:GetPoint(1)
+          if pt and not b.hbDown and not set[rel] then b:SetPoint(pt, rel, rp, x, (y or 0) - 25) end
+          b.hbDown = true
+        end
         if InboxPrevPageButton then CentreRow(Rows(InboxPrevPageButton, InboxFrame or f), on) end
         CentreRow({ MailFrameTab1, MailFrameTab2 }, on)
       end)
