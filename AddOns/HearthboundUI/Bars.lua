@@ -123,10 +123,18 @@ local function BagBar()
     HB.KillRegions(kr)
     local side = (HelpMicroButton and HelpMicroButton:GetWidth() + 2) or 30
     kr:SetSize(side, side)
-    -- the key ring belongs with the bags: just left of the leftmost bag slot, on its baseline
+    -- the key ring belongs with the bags: just left of the leftmost bag slot
     local function Place()
       local first = CharacterBag3Slot or MainMenuBarBackpackButton
-      if first then kr:ClearAllPoints(); kr:SetPoint("BOTTOMRIGHT", first, "BOTTOMLEFT", -3, 0) end
+      if not first then return end
+      kr:ClearAllPoints(); kr:SetPoint("BOTTOMRIGHT", first, "BOTTOMLEFT", -3, 0)
+      -- level with the menu tiles to its left, not with the taller bag slot
+      local h = HelpMicroButton
+      local _, hy = h and h:GetCenter()
+      local _, ky = kr:GetCenter()
+      if hy and ky then
+        kr:SetPoint("BOTTOMRIGHT", first, "BOTTOMLEFT", -3, hy * h:GetEffectiveScale() / kr:GetEffectiveScale() - ky)
+      end
     end
     Place(); HB.After(2, Place)
     -- the painted key-ring tile of the kit
