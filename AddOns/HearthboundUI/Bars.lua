@@ -205,6 +205,7 @@ end
 -- is never written to: a value an addon wrote taints the manager, and in combat it may then not move protected bars
 -- ("prevented the call of VoiceChatTalkers:SetPoint()"). Instead its result is lifted right after it ran.
 HB.Raise = HB.Raise or {}   -- more height for one managed frame (the chat's input strip)
+local PROTECTED_VARS = { PETACTIONBAR_YPOS = true, MULTICASTACTIONBAR_YPOS = true }   -- read by the pet and totem bars
 local lifted, liftedVar = setmetatable({}, { __mode = "k" }), {}
 local function Reposition()
   local left = MultiBarBottomLeft and MultiBarBottomLeft:IsShown()
@@ -219,7 +220,7 @@ local function Reposition()
       if lift ~= 0 then
         if t.isVar then
           local v = _G[name]
-          if t.isVar == "yAxis" and type(v) == "number" and v ~= liftedVar[name] then
+          if t.isVar == "yAxis" and not PROTECTED_VARS[name] and type(v) == "number" and v ~= liftedVar[name] then
             liftedVar[name] = v + lift
             _G[name] = v + lift
           end
@@ -239,10 +240,11 @@ local function Reposition()
 end
 HB.Reposition = Reposition
 
--- The pet, stance, totem and possess bars are protected: in a fight the manager may move them (a pet comes or goes)
--- but nothing may lift them after it, so they dropped for the length of the fight. Once lifted out of combat they
--- leave the manager (removing an entry, unlike changing it, taints nothing) and stay put.
-local FROZEN = { "PetActionBarFrame", "ShapeshiftBarFrame", "PossessBarFrame", "MultiCastActionBarFrame" }
+-- The manager runs in a fight too (a pet comes or goes) and puts the bottom bars, the stance, totem and possess bars
+-- and the chat back on the stock spots; protected frames may not be lifted again until the fight ends. Once in place
+-- out of combat they leave the manager (removing an entry, unlike changing it, taints nothing) and stay put.
+local FROZEN = { "MultiBarBottomLeft", "MultiBarRight", "ChatFrame1", "ChatFrame2", "ShapeshiftBarFrame",
+                 "PossessBarFrame", "MultiCastActionBarFrame" }
 local function Freeze()
   if InCombatLockdown() or not UIPARENT_MANAGED_FRAME_POSITIONS then return end
   for _, n in ipairs(FROZEN) do
