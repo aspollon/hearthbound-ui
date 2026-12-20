@@ -252,6 +252,16 @@ local function Freeze()
   end
 end
 
+-- The pet bar hangs from the main bar at a height the game keeps in a variable; a variable written by an add-on would
+-- block the bar's own moves in a fight. Its buttons sit inside it at a fixed spot the game never touches again: they
+-- move up instead, once, out of combat.
+local function PetLift()
+  if InCombatLockdown() or not PetActionButton1 or not PetActionBarFrame then return end
+  local lift = (MultiBarBottomLeft and MultiBarBottomLeft:IsShown()) and RAISE or 0
+  PetActionButton1:ClearAllPoints()
+  PetActionButton1:SetPoint("BOTTOMLEFT", PetActionBarFrame, "BOTTOMLEFT", 36, 2 + lift)
+end
+
 local function Lift()
   pcall(Bars)
   if UIParent_ManageFramePositions then hooksecurefunc("UIParent_ManageFramePositions", function() pcall(Reposition) end) end
@@ -262,8 +272,8 @@ local function Lift()
   local ev = CreateFrame("Frame")
   ev:RegisterEvent("PLAYER_REGEN_ENABLED"); ev:RegisterEvent("PLAYER_ENTERING_WORLD")
   -- after a fight, protected bars the manager moved meanwhile get their lift too
-  ev:SetScript("OnEvent", function() HB.After(0.5, function() pcall(Bars); pcall(Reposition) end) end)
-  HB.After(2, function() pcall(Bars); pcall(UIParent_ManageFramePositions); pcall(Freeze) end)
+  ev:SetScript("OnEvent", function() HB.After(0.5, function() pcall(Bars); pcall(Reposition); pcall(PetLift) end) end)
+  HB.After(2, function() pcall(Bars); pcall(UIParent_ManageFramePositions); pcall(Freeze); pcall(PetLift) end)
 end
 
 HB.Module("Bars", function()

@@ -216,6 +216,23 @@ HB.Module("Windows", function()
   -- insets worked out so each picture's inner panel covers where the stock window puts its text and buttons:
   -- the quest text from x 19, the merchant's items from x 11 (moved to 80, clear of the stall's posts; the stall reaches 46 past the frame's right edge so it is not cut off at the screen's left), loot names
   if not HB.Owned("Loot") then Skin(LootFrame, "LootWindow", { 2, 2, 40, 6 }) end
+  -- the book's scroll bar: no black track, and gone while the text fits on the page
+  local sb = _G.ItemTextScrollFrameScrollBar
+  if sb and ItemTextScrollFrame then
+    local thumb = sb.GetThumbTexture and sb:GetThumbTexture()
+    for _, r in ipairs({ sb:GetRegions() }) do
+      if r:GetObjectType() == "Texture" and r ~= thumb then HB.Kill(r) end
+    end
+    for _, r in ipairs({ ItemTextScrollFrame:GetRegions() }) do
+      if r:GetObjectType() == "Texture" then HB.Kill(r) end
+    end
+    local function Fit()
+      local range = ItemTextScrollFrame:GetVerticalScrollRange() or 0
+      if range < 1 then sb:Hide() else sb:Show() end
+    end
+    ItemTextScrollFrame:HookScript("OnScrollRangeChanged", Fit)
+    ItemTextFrame:HookScript("OnShow", function() HB.After(0, Fit) end)
+  end
   -- the item list in the middle of the chest: the stock list starts at a fixed spot for the stock frame
   if LootFrame and LootButton1 and not HB.Owned("Loot") then
     local function CentreLoot()
