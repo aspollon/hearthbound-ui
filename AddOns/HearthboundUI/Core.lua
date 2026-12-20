@@ -106,12 +106,20 @@ function HB.Three(owner, file, cap, layer)
 end
 
 -- hides a texture for good: the game cannot show it again by setting a new file
+-- Hooks only, no replaced methods: the game calls Show on these from secure code (party, player and target frames),
+-- and an add-on's own Show in its place taints that code ("prevented the call of PartyMemberFrame1:Show()").
 function HB.Kill(region)
   if not region then return end
   region:SetAlpha(0)
   if region.Hide then region:Hide() end
-  if region.SetTexture then region.SetTexture = function() end end
-  region.Show = function() end
+  if region.hbKilled then return end
+  region.hbKilled = true
+  hooksecurefunc(region, "SetAlpha", function(self, a) if a and a > 0 then self:SetAlpha(0) end end)
+  if region.Show and region.Hide then
+    hooksecurefunc(region, "Show", function(self)
+      if not (self.IsProtected and self:IsProtected() and InCombatLockdown()) then self:Hide() end
+    end)
+  end
 end
 
 -- every texture under `frame` whose file path contains one of `patterns`
