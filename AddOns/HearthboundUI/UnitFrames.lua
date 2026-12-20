@@ -64,6 +64,14 @@ local function Style(o)
     o.level:ClearAllPoints()
     o.level:SetPoint("CENTER", badge, "CENTER", 0, 0)
     HB.Font(o.level, 11)
+    -- the game moves the target's level on every new target (elite, boss, rare): back into the badge each time
+    local busy = false
+    hooksecurefunc(o.level, "SetPoint", function(self)
+      if busy then return end
+      busy = true
+      self:ClearAllPoints(); self:SetPoint("CENTER", badge, "CENTER", 0, 0)
+      busy = false
+    end)
   end
   -- CoA's extra resource bar (mana under rage/runic power): a slim strip right under the art, its old border gone
   if o.extra then
