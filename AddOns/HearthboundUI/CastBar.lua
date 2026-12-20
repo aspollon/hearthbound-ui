@@ -19,7 +19,11 @@ HB.Module("CastBar", function()
   if icon then
     icon:SetParent(art)
     icon:SetDrawLayer("ARTWORK")
-    HB.Into(icon, art, 101 / 1390, 31 / 129, 166 / 1390, 96 / 129)
+    -- square, as tall as the socket: the beam is squeezed sideways to fit the bar, its socket with it
+    local side = (96 - 31) / 129 * h
+    icon:ClearAllPoints()
+    icon:SetSize(side, side)
+    icon:SetPoint("CENTER", art, "TOPLEFT", (101 + 166) / 2 / 1390 * w, -(31 + 96) / 2 / 129 * h)
     icon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
     icon:Show()
     icon.Hide = function() end

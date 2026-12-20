@@ -75,11 +75,9 @@ HB.Module("Chat", function()
   for i = 1, NUM_CHAT_WINDOWS or 10 do Clear(i) end
   Tabs()
   -- the board's input strip hangs below the chat: the game's own placement keeps the chat that much higher
-  local pos = UIPARENT_MANAGED_FRAME_POSITIONS
-  for _, n in ipairs({ "ChatFrame1", "ChatFrame2" }) do
-    -- baseY is a flag there (true: measured from the bottom bars); the height itself is yOffset
-    if pos and pos[n] and not pos[n].hbRaised then pos[n].yOffset = (pos[n].yOffset or 0) + 55; pos[n].hbRaised = true end
-  end
+  -- lifted after the frame manager ran (Bars.lua): writing into its table would taint it
+  HB.Raise = HB.Raise or {}
+  HB.Raise.ChatFrame1, HB.Raise.ChatFrame2 = 55, 55
   if UIParent_ManageFramePositions then pcall(UIParent_ManageFramePositions) end
   local panel = CreateFrame("Frame", "HearthboundChatPanel", UIParent)
   panel:SetFrameStrata("BACKGROUND")

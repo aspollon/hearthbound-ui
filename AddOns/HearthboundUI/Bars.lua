@@ -201,23 +201,55 @@ local function Bars()
   end
 end
 
-local function Lift()
-  pcall(Bars)
-  for _, t in pairs(UIPARENT_MANAGED_FRAME_POSITIONS or {}) do
-    if type(t) == "table" and not t.hbLifted then
-      t.hbLifted = true
-      for _, k in ipairs({ "bottomLeft", "bottomRight", "bottomEither" }) do
-        if type(t[k]) == "number" and t[k] ~= 0 then t[k] = t[k] + RAISE end
+-- The game's frame manager places the cast bar, pet and stance bars, chat and bags above the bottom bars. Its table
+-- is never written to: a value an addon wrote taints the manager, and in combat it may then not move protected bars
+-- ("prevented the call of VoiceChatTalkers:SetPoint()"). Instead its result is lifted right after it ran.
+HB.Raise = HB.Raise or {}   -- more height for one managed frame (the chat's input strip)
+local lifted, liftedVar = setmetatable({}, { __mode = "k" }), {}
+local function Reposition()
+  local left = MultiBarBottomLeft and MultiBarBottomLeft:IsShown()
+  local right = MultiBarBottomRight and MultiBarBottomRight:IsShown()
+  for name, t in pairs(UIPARENT_MANAGED_FRAME_POSITIONS or {}) do
+    if type(t) == "table" then
+      -- as much as the manager adds per bottom bar shown, RAISE more for each
+      local lift = HB.Raise[name] or 0
+      if left and type(t.bottomLeft) == "number" and t.bottomLeft ~= 0 then lift = lift + RAISE end
+      if right and type(t.bottomRight) == "number" and t.bottomRight ~= 0 then lift = lift + RAISE end
+      if (left or right) and type(t.bottomEither) == "number" and t.bottomEither ~= 0 then lift = lift + RAISE end
+      if lift ~= 0 then
+        if t.isVar then
+          local v = _G[name]
+          if t.isVar == "yAxis" and type(v) == "number" and v ~= liftedVar[name] then
+            liftedVar[name] = v + lift
+            _G[name] = v + lift
+          end
+        else
+          local f = _G[name]
+          if f and f.GetNumPoints and f:GetNumPoints() > 0 and not (InCombatLockdown() and f:IsProtected()) then
+            local pt, rel, rp, x, y = f:GetPoint(1)
+            if y and y ~= lifted[f] then
+              f:SetPoint(pt, rel, rp, x, y + lift)
+              lifted[f] = y + lift
+            end
+          end
+        end
       end
     end
   end
+end
+HB.Reposition = Reposition
+
+local function Lift()
+  pcall(Bars)
+  if UIParent_ManageFramePositions then hooksecurefunc("UIParent_ManageFramePositions", function() pcall(Reposition) end) end
   if UIParent_ManageFramePositions then pcall(UIParent_ManageFramePositions) end
   -- the game and CoA re-anchor the bars now and then (vehicles, bar options): put them back afterwards
   if UIParent_ManageFramePositions then hooksecurefunc("UIParent_ManageFramePositions", function() pcall(Bars) end) end
   if MultiActionBar_Update then hooksecurefunc("MultiActionBar_Update", function() pcall(Bars) end) end
   local ev = CreateFrame("Frame")
   ev:RegisterEvent("PLAYER_REGEN_ENABLED"); ev:RegisterEvent("PLAYER_ENTERING_WORLD")
-  ev:SetScript("OnEvent", function() HB.After(0.5, function() pcall(Bars) end) end)
+  -- after a fight, protected bars the manager moved meanwhile get their lift too
+  ev:SetScript("OnEvent", function() HB.After(0.5, function() pcall(Bars); pcall(Reposition) end) end)
   HB.After(2, function() pcall(Bars) end)
 end
 
