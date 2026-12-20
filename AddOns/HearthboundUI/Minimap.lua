@@ -101,7 +101,7 @@ local function Ringed(btn, icon, border)
   local s = math.max(btn:GetWidth(), 20) * 1.05
   r:SetSize(s, s)
   btn.hbRing = r
-  if icon then icon:SetTexCoord(0.1, 0.9, 0.1, 0.9) end
+  if icon and icon.SetTexCoord then icon:SetTexCoord(0.1, 0.9, 0.1, 0.9) end   -- some buttons hand a frame, not a picture
 end
 
 HB.Module("MinimapButtons", function()
