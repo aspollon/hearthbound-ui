@@ -9,21 +9,30 @@ HB.Module("CastBar", function()
   HB.KillByFile(bar, { "ui-castingbar-border", "ui-castingbar-flash", "ui-castingbar-small" })
   bar:SetStatusBarTexture(HB.MEDIA .. "BarFill")
   bar:SetSize(230, 16)
+  -- three pieces: the groove stretched to the bar, the two end caps at the picture's own proportions, so the
+  -- socket stays round and as large as the icon in it
   local art = CreateFrame("Frame", nil, bar)
   art:SetFrameLevel(math.max(0, bar:GetFrameLevel() - 1))
-  local w, h = 230 * 1390 / 1087, 16 * 129 / 31
-  art:SetSize(w, h)
-  art:SetPoint("TOPLEFT", bar, "TOPLEFT", -214 / 1390 * w, 48 / 129 * h)
-  HB.Art(art, "CastBar", "BACKGROUND"):SetAllPoints(art)
+  local k = 16 / 31                                  -- screen pixels per picture pixel, set by the groove's height
+  local h = 129 * k
+  local leftW, rightW = 214 * k, (1390 - 1301) * k
+  art:SetPoint("TOPLEFT", bar, "TOPLEFT", -leftW, 48 * k)
+  art:SetPoint("BOTTOMRIGHT", bar, "BOTTOMRIGHT", rightW, -(129 - 79) * k)
+  local capL = HB.Art(art, "CastBar", "BACKGROUND", 0, 214 / 1390, 0, 1)
+  capL:SetPoint("TOPLEFT", art, "TOPLEFT"); capL:SetSize(leftW, h)
+  local mid = HB.Art(art, "CastBar", "BACKGROUND", 214 / 1390, 1301 / 1390, 0, 1)
+  mid:SetPoint("TOPLEFT", capL, "TOPRIGHT"); mid:SetPoint("BOTTOMRIGHT", art, "BOTTOMRIGHT", -rightW, 0)
+  local capR = HB.Art(art, "CastBar", "BACKGROUND", 1301 / 1390, 1, 0, 1)
+  capR:SetPoint("TOPRIGHT", art, "TOPRIGHT"); capR:SetSize(rightW, h)
   local icon = CastingBarFrameIcon
   if icon then
     icon:SetParent(art)
     icon:SetDrawLayer("ARTWORK")
-    -- square, as tall as the socket: the beam is squeezed sideways to fit the bar, its socket with it
-    local side = (96 - 31) / 129 * h
+    -- in the round socket of the left cap
+    local side = (96 - 31) * k
     icon:ClearAllPoints()
     icon:SetSize(side, side)
-    icon:SetPoint("CENTER", art, "TOPLEFT", (101 + 166) / 2 / 1390 * w, -(31 + 96) / 2 / 129 * h)
+    icon:SetPoint("CENTER", art, "TOPLEFT", (101 + 166) / 2 * k, -(31 + 96) / 2 * k)
     icon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
     icon:Show()
     icon.Hide = function() end
