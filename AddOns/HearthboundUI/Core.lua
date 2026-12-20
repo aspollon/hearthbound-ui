@@ -105,16 +105,16 @@ function HB.Three(owner, file, cap, layer)
   return l, m, r
 end
 
--- hides a texture for good: the game cannot show it again by setting a new file
+-- hides a texture or frame for good: shown again by the game, it is hidden right after
 -- Hooks only, no replaced methods: the game calls Show on these from secure code (party, player and target frames),
 -- and an add-on's own Show in its place taints that code ("prevented the call of PartyMemberFrame1:Show()").
+-- Alpha is left to the game: the cast bar waits for its flash to reach full alpha before it fades out.
 function HB.Kill(region)
   if not region then return end
   region:SetAlpha(0)
   if region.Hide then region:Hide() end
   if region.hbKilled then return end
   region.hbKilled = true
-  hooksecurefunc(region, "SetAlpha", function(self, a) if a and a > 0 then self:SetAlpha(0) end end)
   if region.Show and region.Hide then
     hooksecurefunc(region, "Show", function(self)
       if not (self.IsProtected and self:IsProtected() and InCombatLockdown()) then self:Hide() end
