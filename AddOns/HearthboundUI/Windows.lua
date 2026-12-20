@@ -27,8 +27,8 @@ local function Strip(f, depth)
   for _, r in ipairs({ f:GetRegions() }) do
     if r:GetObjectType() == "Texture" then
       local file = (r:GetTexture() or ""):lower()
-      -- the speaker's face in the round frame stays
-      if not file:find("portrait", 1, true) then HB.Kill(r) end
+      -- the speaker's face stays; the flight map is filled by the game only after this runs
+      if not file:find("portrait", 1, true) and r ~= TaxiMap then HB.Kill(r) end
     end
   end
   for _, c in ipairs({ f:GetChildren() }) do
