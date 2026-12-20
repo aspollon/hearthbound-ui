@@ -272,6 +272,34 @@ HB.Module("Windows", function()
     MerchantFrame:SetWidth(MerchantFrame:GetWidth() + 110)
     -- the goods stand in centred rows under the awning, each as a card: icon, name below it, price below that
     -- (inner panel of the stall picture: x 0.155-0.855, y 0.215-0.875 of the art)
+    -- the counter's left end: "Repair Items" over its buttons, CoA's sell-junk box under them, all inside the stall
+    local junk
+    local function Counter()
+      local w, h = art:GetWidth(), art:GetHeight()
+      if not w or w <= 0 then return end
+      local x, y = w * 0.155 + 6, h * 0.14 + 22
+      local all, one = MerchantRepairAllButton, MerchantRepairItemButton
+      if all and one then
+        local guild = MerchantGuildBankRepairButton and MerchantGuildBankRepairButton:IsShown()
+        all:SetPoint("BOTTOMRIGHT", art, "BOTTOMLEFT", x + one:GetWidth() + (guild and 4 or 2) + all:GetWidth(), y)
+        if MerchantRepairText then
+          MerchantRepairText:ClearAllPoints(); MerchantRepairText:SetPoint("BOTTOMLEFT", one, "TOPLEFT", 0, 3)
+        end
+      end
+      if not junk then
+        for _, c in ipairs({ MerchantFrame:GetChildren() }) do
+          if c:GetObjectType() == "CheckButton" then junk = c break end
+        end
+      end
+      if junk then
+        junk:ClearAllPoints()
+        if one and one:IsShown() then junk:SetPoint("TOPLEFT", one, "BOTTOMLEFT", -4, -2)
+        else junk:SetPoint("BOTTOMLEFT", art, "BOTTOMLEFT", x - 4, h * 0.14 - 4) end
+      end
+    end
+    if MerchantFrame_UpdateRepairButtons then
+      hooksecurefunc("MerchantFrame_UpdateRepairButtons", function() pcall(Counter) end)
+    end
     local function Grid()
       local w, h = art:GetWidth(), art:GetHeight()
       if not w or w <= 0 then return end
@@ -329,8 +357,9 @@ HB.Module("Windows", function()
         MerchantBuyBackItem:ClearAllPoints()
         -- the frame starts at its item button, whose middle goes on the counter's middle
         local bw = MerchantBuyBackItemItemButton and MerchantBuyBackItemItemButton:GetWidth() or 37
-        MerchantBuyBackItem:SetPoint("BOTTOMLEFT", art, "BOTTOM", -bw / 2, h * 0.14)
+        MerchantBuyBackItem:SetPoint("BOTTOMLEFT", art, "BOTTOMLEFT", w * 0.53 - bw / 2, h * 0.14 + 8)
       end
+      Counter()
     end
     for _, fn in ipairs({ "MerchantFrame_UpdateMerchantInfo", "MerchantFrame_UpdateBuybackInfo", "MerchantFrame_Update" }) do
       if _G[fn] then hooksecurefunc(fn, function() pcall(Grid) end) end
