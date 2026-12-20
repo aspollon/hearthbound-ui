@@ -56,7 +56,15 @@ HB.Module("Minimap", function()
       end
     end
     if UIParent_ManageFramePositions then hooksecurefunc("UIParent_ManageFramePositions", function() pcall(Watch) end) end
-    pcall(Watch)
+    -- the tracker is moved by more than the manager (its own updates, vehicles): put it back after any move
+    local busy = false
+    if WatchFrame then
+      hooksecurefunc(WatchFrame, "SetPoint", function()
+        if busy then return end
+        busy = true; pcall(Watch); busy = false
+      end)
+    end
+    busy = true; pcall(Watch); busy = false
   end
 end)
 

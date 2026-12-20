@@ -69,8 +69,10 @@ local CENTRED = { "MerchantFrame", "GossipFrame", "QuestFrame", "BankFrame", "Au
 -- panels and stay where they are. Each opens in the middle and can be dragged; a dragged window keeps its place
 -- until it closes, and the newest window is on top.
 local shown = {}   -- whatever else went through ShowUIPanel (CoA's own windows among them)
+local SKIP = { WorldMapFrame = true }   -- full screen, protected in a fight: left to the game
 local function Names()
   local seen, out = {}, {}
+  for n in pairs(SKIP) do seen[n] = true end
   for n in pairs(shown) do if not seen[n] then seen[n] = true; out[#out + 1] = n end end
   for _, n in ipairs(CENTRED) do if not seen[n] then seen[n] = true; out[#out + 1] = n end end
   for n in pairs(UIPanelWindows or {}) do if not seen[n] then seen[n] = true; out[#out + 1] = n end end
@@ -114,13 +116,14 @@ local function Setup(f)
     self.hbUserPos = { p, rp, x, y }
   end)
   f:HookScript("OnShow", function(self)
-    self:Raise(); pcall(Place, self); HB.After(0, function() pcall(Place, self) end)
+    if not (self:IsProtected() and InCombatLockdown()) then self:Raise() end
+    pcall(Place, self); HB.After(0, function() pcall(Place, self) end)
   end)
   f:HookScript("OnHide", function(self) self.hbUserPos = nil end)
 end
 if ShowUIPanel then
   hooksecurefunc("ShowUIPanel", function(f)
-    if f and f.GetName and f:GetName() and not f:GetName():find("^ContainerFrame") then
+    if f and f.GetName and f:GetName() and not f:GetName():find("^ContainerFrame") and not SKIP[f:GetName()] then
       shown[f:GetName()] = true; pcall(Setup, f)
       pcall(Place, f); HB.After(0, function() pcall(Place, f) end)
     end
@@ -213,6 +216,20 @@ HB.Module("Windows", function()
   -- insets worked out so each picture's inner panel covers where the stock window puts its text and buttons:
   -- the quest text from x 19, the merchant's items from x 11 (moved to 80, clear of the stall's posts; the stall reaches 46 past the frame's right edge so it is not cut off at the screen's left), loot names
   if not HB.Owned("Loot") then Skin(LootFrame, "LootWindow", { 2, 2, 40, 6 }) end
+  -- the item list in the middle of the chest: the stock list starts at a fixed spot for the stock frame
+  if LootFrame and LootButton1 and not HB.Owned("Loot") then
+    local function CentreLoot()
+      local art, name = LootFrame.hbArt, _G.LootButton1NameFrame
+      if not (art and art:GetLeft() and LootButton1:GetLeft()) then return end
+      local right = name and name:GetRight() or LootButton1:GetRight()
+      local wide = right - LootButton1:GetLeft()
+      local p, rel, rp, _, y = LootButton1:GetPoint(1)
+      local x = (art:GetLeft() - LootFrame:GetLeft()) + (art:GetWidth() - wide) / 2
+      LootButton1:ClearAllPoints()
+      LootButton1:SetPoint(p or "TOPLEFT", rel or LootFrame, rp or "TOPLEFT", x, y or -68)
+    end
+    LootFrame:HookScript("OnShow", function() HB.After(0, function() pcall(CentreLoot) end) end)
+  end
   if not HB.Owned("QuestDialog") then
     Skin(QuestFrame, "QuestWindow", { -23, 12, -1, 20 }, { "ui-questdetails", "ui-questgreeting", "ui-questframe-" })
   end

@@ -239,6 +239,17 @@ local function Reposition()
 end
 HB.Reposition = Reposition
 
+-- The pet, stance, totem and possess bars are protected: in a fight the manager may move them (a pet comes or goes)
+-- but nothing may lift them after it, so they dropped for the length of the fight. Once lifted out of combat they
+-- leave the manager (removing an entry, unlike changing it, taints nothing) and stay put.
+local FROZEN = { "PetActionBarFrame", "ShapeshiftBarFrame", "PossessBarFrame", "MultiCastActionBarFrame" }
+local function Freeze()
+  if InCombatLockdown() or not UIPARENT_MANAGED_FRAME_POSITIONS then return end
+  for _, n in ipairs(FROZEN) do
+    if UIPARENT_MANAGED_FRAME_POSITIONS[n] and _G[n] and _G[n]:GetNumPoints() > 0 then UIPARENT_MANAGED_FRAME_POSITIONS[n] = nil end
+  end
+end
+
 local function Lift()
   pcall(Bars)
   if UIParent_ManageFramePositions then hooksecurefunc("UIParent_ManageFramePositions", function() pcall(Reposition) end) end
@@ -250,7 +261,7 @@ local function Lift()
   ev:RegisterEvent("PLAYER_REGEN_ENABLED"); ev:RegisterEvent("PLAYER_ENTERING_WORLD")
   -- after a fight, protected bars the manager moved meanwhile get their lift too
   ev:SetScript("OnEvent", function() HB.After(0.5, function() pcall(Bars); pcall(Reposition) end) end)
-  HB.After(2, function() pcall(Bars) end)
+  HB.After(2, function() pcall(Bars); pcall(UIParent_ManageFramePositions); pcall(Freeze) end)
 end
 
 HB.Module("Bars", function()
