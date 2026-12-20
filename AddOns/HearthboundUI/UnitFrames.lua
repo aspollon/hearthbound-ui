@@ -118,6 +118,24 @@ HB.Module("UnitFrames", function()
   ev:RegisterEvent("PLAYER_REGEN_ENABLED")
   ev:SetScript("OnEvent", function() HB.After(0.2, Gap) end)
   HB.After(1, Gap)
+  -- the game starts the target's buffs inside the stock frame, which is now under the board: they start below it
+  if TargetFrame_UpdateAuraPositions and target.art then
+    hooksecurefunc("TargetFrame_UpdateAuraPositions", function(self)
+      if self ~= TargetFrame then return end
+      for _, kind in ipairs({ "TargetFrameBuff", "TargetFrameDebuff" }) do
+        for i = 1, 40 do
+          local b = _G[kind .. i]
+          if not b then break end
+          local _, rel, rp = b:GetPoint(1)
+          if rel == TargetFrame and rp == "BOTTOMLEFT" then
+            b:ClearAllPoints()
+            b:SetPoint("TOPLEFT", target.art, "BOTTOMLEFT", 22, 4)
+          end
+          b:SetFrameLevel(target.art:GetFrameLevel() + 5)
+        end
+      end
+    end)
+  end
   -- AFK Roleplay's RP button sits on the stock frame's corner, which is now under the target's name: it goes into
   -- the gap between the two boards
   if AFKRP_TargetButton and target.art then
