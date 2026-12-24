@@ -158,34 +158,96 @@ local function BagBar()
 end
 
 -- In a vehicle the game stacks the menu buttons in two rows in its bar's box; CoA has more of them than the box was
--- made for, so the longer row ran onto the leave button. Shrink the whole block until it fits, from its first button.
+-- made for, so the longer row ran onto the leave button. Lay them out as an even grid inside the box instead, and
+-- give every button its own anchors back when the vehicle bar goes away.
 local function MicroButtons()
   local first = CharacterMicroButton
   if not first then return end
-  local list = {}
-  for _, b in ipairs({ first:GetParent():GetChildren() }) do
-    local n = b:GetName()
-    if n and n:match("MicroButton$") then list[#list + 1] = b end
+  local saved
+  -- The way back from a vehicle puts the first tile of each row at the stock strip's spot, not CoA's, so the whole
+  -- strip slid against the key ring and bags. Remember where they sat outside a vehicle and put them back there.
+  local home = {}
+  local function Remember()
+    if VehicleMenuBar and VehicleMenuBar:IsShown() then return end
+    for _, b in ipairs({ CharacterMicroButton, SocialsMicroButton }) do
+      if b then
+        local points = {}
+        for i = 1, b:GetNumPoints() do points[i] = { b:GetPoint(i) } end
+        home[b] = points
+      end
+    end
+  end
+  Remember(); HB.After(2, Remember)
+  local function Buttons()
+    local list = {}
+    for _, b in ipairs({ first:GetParent():GetChildren() }) do
+      local n = b:GetName()
+      if n and n:match("MicroButton$") and b:IsShown() and b:GetLeft() then list[#list + 1] = b end
+    end
+    return list
+  end
+  local function Restore()
+    for b, points in pairs(saved or {}) do
+      b:SetScale(1)
+      if not home[b] then
+        b:ClearAllPoints()
+        for _, p in ipairs(points) do b:SetPoint(unpack(p)) end
+      end
+    end
+    saved = nil
+    for b, points in pairs(home) do
+      b:ClearAllPoints()
+      for _, p in ipairs(points) do b:SetPoint(unpack(p)) end
+    end
   end
   local function Fit()
-    for _, b in ipairs(list) do b:SetScale(1) end
     local leave = VehicleMenuBarLeaveButton
-    if not (VehicleMenuBar and VehicleMenuBar:IsShown() and leave and leave:IsShown() and leave:GetLeft()) then return end
-    local point, rel, relPoint, x, y = first:GetPoint(1)
-    local es = first:GetEffectiveScale()
-    local left, right = first:GetLeft() * es, 0
-    for _, b in ipairs(list) do
-      if b:IsShown() and b:GetRight() then right = math.max(right, b:GetRight() * b:GetEffectiveScale()) end
+    if not (VehicleMenuBar and VehicleMenuBar:IsShown() and leave and leave:IsShown() and leave:GetLeft()) then
+      Restore()
+      return
     end
-    local room = leave:GetLeft() * leave:GetEffectiveScale() - 4 * es
-    if right <= room or right <= left then return end
-    local scale = (room - left) / (right - left)
-    for _, b in ipairs(list) do b:SetScale(scale) end
-    -- the first button's own offset is scaled with it: keep its corner where the game put it
-    if point then first:SetPoint(point, rel, relPoint, x / scale, y / scale) end
+    if saved then return end
+    local list = Buttons()
+    if #list < 2 then return end
+    saved = {}
+    for _, b in ipairs(list) do
+      local points = {}
+      for i = 1, b:GetNumPoints() do points[i] = { b:GetPoint(i) } end
+      saved[b] = points
+    end
+    -- reading order: top row first, then left to right
+    table.sort(list, function(x, y)
+      local tx, ty = x:GetTop(), y:GetTop()
+      if math.abs(tx - ty) > 4 then return tx > ty end
+      return x:GetLeft() < y:GetLeft()
+    end)
+    local es = UIParent:GetEffectiveScale()
+    local function abs(b, v) return v * b:GetEffectiveScale() / es end
+    local left, top, bottom = math.huge, -math.huge, math.huge  -- top: only to sort out the rows
+    for _, b in ipairs(list) do
+      left = math.min(left, abs(b, b:GetLeft())); top = math.max(top, abs(b, b:GetTop())); bottom = math.min(bottom, abs(b, b:GetBottom()))
+    end
+    local right = abs(leave, leave:GetLeft()) - 6
+    local w, h = abs(first, first:GetWidth()), abs(first, first:GetHeight())
+    local cols = math.ceil(#list / 2)
+    local cell = (right - left) / cols
+    local scale = math.min(1, cell / (w * 0.88))  -- the tiles overlap a little, as on the stock strip
+    -- the tiles' art sits at the foot of their tall frames: keep each row's foot where the game had it
+    local feet = { abs(list[1], list[1]:GetBottom()), bottom }
+    local lift = (feet[1] - feet[2]) * (1 - scale) / 2  -- shrunken rows close up around the box's middle
+    for i, b in ipairs(list) do
+      local col, row = (i - 1) % cols, math.floor((i - 1) / cols)
+      local x = left + col * cell + (cell - w * scale) / 2
+      local y = feet[row + 1] + (row == 0 and -lift or lift)
+      b:SetScale(scale)
+      b:ClearAllPoints()
+      b:SetPoint("BOTTOMLEFT", UIParent, "BOTTOMLEFT", x / scale, y / scale)
+    end
   end
   if VehicleMenuBar_MoveMicroButtons then
-    hooksecurefunc("VehicleMenuBar_MoveMicroButtons", function() Fit(); HB.After(0.1, Fit) end)
+    hooksecurefunc("VehicleMenuBar_MoveMicroButtons", function(skin)
+      if skin then HB.After(0.1, Fit) else Restore() end
+    end)
   end
 end
 
