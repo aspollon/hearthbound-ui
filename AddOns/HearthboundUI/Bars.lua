@@ -136,6 +136,12 @@ local function BagBar()
       end
     end
     Place(); HB.After(2, Place)
+    -- leaving a vehicle (a ship's helm) restores the stock bar layout: put the key ring back after it
+    local again = CreateFrame("Frame")
+    again:RegisterEvent("UNIT_EXITED_VEHICLE"); again:RegisterEvent("PLAYER_ENTERING_WORLD")
+    again:SetScript("OnEvent", function(_, _, unit) if not unit or unit == "player" then HB.After(0.5, Place) end end)
+    if MainMenuBar_ToPlayerArt then hooksecurefunc("MainMenuBar_ToPlayerArt", function() HB.After(0.2, Place) end) end
+    if VehicleMenuBar_MoveMicroButtons then hooksecurefunc("VehicleMenuBar_MoveMicroButtons", function() HB.After(0.2, Place) end) end
     -- the painted key-ring tile of the kit
     local key = kr:CreateTexture(nil, "ARTWORK")
     key:SetTexture(HB.MEDIA .. "Micro_KeyRing")
