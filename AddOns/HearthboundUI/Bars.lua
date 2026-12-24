@@ -124,9 +124,11 @@ local function BagBar()
     local side = (HelpMicroButton and HelpMicroButton:GetWidth() + 2) or 30
     kr:SetSize(side, side)
     -- the key ring belongs with the bags: just left of the leftmost bag slot
+    local placing
     local function Place()
       local first = CharacterBag3Slot or MainMenuBarBackpackButton
-      if not first then return end
+      if not first or placing then return end
+      placing = true
       kr:ClearAllPoints(); kr:SetPoint("BOTTOMRIGHT", first, "BOTTOMLEFT", -3, 0)
       -- level with the menu tiles to its left: they sit 1 px above the foot of their tall tabs
       local h = HelpMicroButton
@@ -134,7 +136,10 @@ local function BagBar()
       if hb and kb then
         kr:SetPoint("BOTTOMRIGHT", first, "BOTTOMLEFT", -3, hb * h:GetEffectiveScale() / kr:GetEffectiveScale() + 1 - kb)
       end
+      placing = false
     end
+    -- whoever moves the key ring afterwards (the vehicle bar's way back, the game's own bar layout): put it back
+    hooksecurefunc(kr, "SetPoint", function() if not placing then HB.After(0, Place) end end)
     Place(); HB.After(2, Place)
     -- leaving a vehicle (a ship's helm) restores the stock bar layout: put the key ring back after it
     local again = CreateFrame("Frame")
@@ -149,6 +154,38 @@ local function BagBar()
     kr:SetHighlightTexture(HB.MEDIA .. "SlotHighlight")
     kr:GetHighlightTexture():SetAllPoints(kr); kr:GetHighlightTexture():SetBlendMode("ADD"); kr:GetHighlightTexture():SetAlpha(0.35)
     for _, k in ipairs({ "SetNormalTexture", "SetPushedTexture", "SetHighlightTexture" }) do kr[k] = function() end end
+  end
+end
+
+-- In a vehicle the game stacks the menu buttons in two rows in its bar's box; CoA has more of them than the box was
+-- made for, so the longer row ran onto the leave button. Shrink the whole block until it fits, from its first button.
+local function MicroButtons()
+  local first = CharacterMicroButton
+  if not first then return end
+  local list = {}
+  for _, b in ipairs({ first:GetParent():GetChildren() }) do
+    local n = b:GetName()
+    if n and n:match("MicroButton$") then list[#list + 1] = b end
+  end
+  local function Fit()
+    for _, b in ipairs(list) do b:SetScale(1) end
+    local leave = VehicleMenuBarLeaveButton
+    if not (VehicleMenuBar and VehicleMenuBar:IsShown() and leave and leave:IsShown() and leave:GetLeft()) then return end
+    local point, rel, relPoint, x, y = first:GetPoint(1)
+    local es = first:GetEffectiveScale()
+    local left, right = first:GetLeft() * es, 0
+    for _, b in ipairs(list) do
+      if b:IsShown() and b:GetRight() then right = math.max(right, b:GetRight() * b:GetEffectiveScale()) end
+    end
+    local room = leave:GetLeft() * leave:GetEffectiveScale() - 4 * es
+    if right <= room or right <= left then return end
+    local scale = (room - left) / (right - left)
+    for _, b in ipairs(list) do b:SetScale(scale) end
+    -- the first button's own offset is scaled with it: keep its corner where the game put it
+    if point then first:SetPoint(point, rel, relPoint, x / scale, y / scale) end
+  end
+  if VehicleMenuBar_MoveMicroButtons then
+    hooksecurefunc("VehicleMenuBar_MoveMicroButtons", function() Fit(); HB.After(0.1, Fit) end)
   end
 end
 
@@ -286,5 +323,6 @@ HB.Module("Bars", function()
   pcall(Lift)
   Micro()
   BagBar()
+  MicroButtons()
   XP()
 end)
