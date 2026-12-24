@@ -221,30 +221,31 @@ local function MicroButtons()
       if math.abs(tx - ty) > 4 then return tx > ty end
       return x:GetLeft() < y:GetLeft()
     end)
-    -- measured on screen (pixels); every anchor below is relative to the game's own vehicle positions
-    local function px(b, v) return v * b:GetEffectiveScale() end
-    local a, second = list[1], list[2]
+    -- all measured in screen pixels; anchors go to the tiles' own parent (the vehicle bar, with its own scale)
+    local function px(f, v) return v * f:GetEffectiveScale() end
+    local a = list[1]
+    local parent = a:GetParent()
+    local pe = parent:GetEffectiveScale()
     local left = px(a, a:GetLeft())
-    local step = px(second, second:GetLeft()) - left  -- one tile plus the game's overlap
     local width = px(a, a:GetWidth())
-    local rowStep = 0
-    for _, b in ipairs(list) do rowStep = math.max(rowStep, px(a, a:GetTop()) - px(b, b:GetTop())) end
+    local step = px(list[2], list[2]:GetLeft()) - left
+    -- each row's foot: the tiles' art sits at the bottom of their tall frames
+    local feet = { px(a, a:GetBottom()) }
+    for _, b in ipairs(list) do
+      local f = px(b, b:GetBottom())
+      if f < feet[1] - 4 then feet[2] = math.min(feet[2] or f, f) end
+    end
+    feet[2] = feet[2] or feet[1]
     local cols = math.ceil(#list / 2)
-    local room = px(leave, leave:GetLeft()) - 6 * leave:GetEffectiveScale() - left
+    local room = px(leave, leave:GetLeft()) - 4 * pe - left
     local scale = math.min(1, room / (step * (cols - 1) + width))
-    local point, rel, relPoint, x, y = a:GetPoint(1)
-    local gap = (step - width) / a:GetEffectiveScale()  -- in the tiles' own units, before scaling
+    local pl, pb = px(parent, parent:GetLeft()), px(parent, parent:GetBottom())
     for i, b in ipairs(list) do
+      local col, row = (i - 1) % cols, math.floor((i - 1) / cols)
+      local x = left + col * step * scale
       b:SetScale(scale)
       b:ClearAllPoints()
-      local col = (i - 1) % cols
-      if i == 1 then
-        b:SetPoint(point, rel, relPoint, x / scale, y / scale)
-      elseif col == 0 then
-        b:SetPoint("TOPLEFT", list[1], "TOPLEFT", 0, -rowStep / a:GetEffectiveScale() / scale)
-      else
-        b:SetPoint("BOTTOMLEFT", list[i - 1], "BOTTOMRIGHT", gap, 0)
-      end
+      b:SetPoint("BOTTOMLEFT", parent, "BOTTOMLEFT", (x - pl) / (pe * scale), (feet[row + 1] - pb) / (pe * scale))
     end
   end
   if VehicleMenuBar_MoveMicroButtons then
