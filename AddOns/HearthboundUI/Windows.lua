@@ -297,10 +297,12 @@ HB.Module("Windows", function()
         else junk:SetPoint("BOTTOMLEFT", art, "BOTTOMLEFT", x - 4, h * 0.14 - 4) end
       end
     end
+    local Grid
     if MerchantFrame_UpdateRepairButtons then
-      hooksecurefunc("MerchantFrame_UpdateRepairButtons", function() pcall(Counter) end)
+      -- the page row moves with the repair buttons: they come and go with the merchant
+      hooksecurefunc("MerchantFrame_UpdateRepairButtons", function() pcall(Counter); if Grid then pcall(Grid) end end)
     end
-    local function Grid()
+    Grid = function()
       local w, h = art:GetWidth(), art:GetHeight()
       if not w or w <= 0 then return end
       local buyback = MerchantFrame.selectedTab == 2
@@ -335,8 +337,19 @@ HB.Module("Windows", function()
       end
       -- page controls in one centred row above the counter: [<] Prev   Page 1 of 2   Next [>]
       if MerchantPageText then
+        -- centred in the room right of the repair buttons, so Prev never lies over them
+        local from = w * 0.155
+        local one, all = MerchantRepairItemButton, MerchantRepairAllButton
+        if one and one:IsShown() then
+          from = from + 6 + one:GetWidth() + 2 + (all and all:IsShown() and all:GetWidth() or 0)
+          if MerchantGuildBankRepairButton and MerchantGuildBankRepairButton:IsShown() then
+            from = from + 4 + MerchantGuildBankRepairButton:GetWidth()
+          end
+          if MerchantRepairText then from = math.max(from, w * 0.155 + 6 + MerchantRepairText:GetStringWidth()) end
+          from = from + 8
+        end
         MerchantPageText:ClearAllPoints()
-        MerchantPageText:SetPoint("BOTTOM", art, "BOTTOM", 0, h * 0.14 + 52)
+        MerchantPageText:SetPoint("BOTTOM", art, "BOTTOMLEFT", (from + w * 0.855) / 2, h * 0.14 + 52)
         local function Label(btn)
           for _, r in ipairs({ btn:GetRegions() }) do
             if r:GetObjectType() == "FontString" and (r:GetText() or "") ~= "" then return r:GetStringWidth() end
